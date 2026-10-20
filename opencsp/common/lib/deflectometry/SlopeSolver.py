@@ -1577,11 +1577,11 @@ class SlopeSolver:
                 "subsubloop_idx": subsubloop_idx,
                 "loop_action_list": ["find_best_camera_translation_of_distance_r"],
                 "r": r,
-                "beta_step": beta_step,
+                "beta_step": beta_step,  # &&&& DELETE-SCAFFOLDING -- DELETE IF NEVER USED (AND THROUGHOUT BELOW)
                 "current_best_dx_dy_dtheta": current_best_dx_dy_dtheta,
                 "pose_rms": current_best_rms_error,
                 "pose_dist_optic_screen": current_best_dist_optic_screen,
-                "better_solution_found": better_solution_found,
+                "better_solution_found": better_solution_found,  # &&&& DELETE-SCAFFOLDING -- DELETE IF NEVER USED (AND THROUGHOUT BELOW)
             }
             loop_record_list.append(subloop_record)
             if self.debug.debug_active:
@@ -1637,11 +1637,11 @@ class SlopeSolver:
                 "subsubloop_idx": subsubloop_idx,
                 "loop_action_list": ["find_best_camera_rotation_of_dtheta_step"],
                 "dtheta_step": dtheta_step,
-                "abs_max_delta_dtheta": abs_max_delta_dtheta,
+                "abs_max_delta_dtheta": abs_max_delta_dtheta,  # &&&& DELETE-SCAFFOLDING -- DELETE IF NEVER USED (AND THROUGHOUT BELOW)
                 "current_best_dx_dy_dtheta": current_best_dx_dy_dtheta,
                 "pose_rms": current_best_rms_error,
                 "pose_dist_optic_screen": current_best_dist_optic_screen,
-                "better_solution_found": better_solution_found,
+                "better_solution_found": better_solution_found,  # &&&& DELETE-SCAFFOLDING -- DELETE IF NEVER USED (AND THROUGHOUT BELOW)
             }
             loop_record_list.append(subloop_record)
             if self.debug.debug_active:

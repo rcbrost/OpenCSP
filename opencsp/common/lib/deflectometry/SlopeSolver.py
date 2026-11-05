@@ -1548,13 +1548,150 @@ class SlopeSolver:
                 f'In optimize_camera_pose_preserving_aim_and_distance(), current_best_dx_dy_dtheta={current_best_dx_dy_dtheta}; current_best_rms_error={current_best_rms_error}pix; current_best_dist_optic_screen={current_best_dist_optic_screen:.4f}'
             )
 
-        # First resolution.
-        subloop_idx = 1
+        # Set iterative search control parameters.
+        search_camera_pose_control_list = [
+            {
+                "r": 0.01,  # 0.002 # m
+                "beta_step": np.radians(30.0),
+                "dtheta_step": np.radians(1.0),
+                "abs_max_delta_dtheta": np.radians(10.0),
+            },
+            {
+                "r": 0.005,  # 0.002 # m
+                "beta_step": np.radians(30.0),
+                "dtheta_step": np.radians(0.5),
+                "abs_max_delta_dtheta": np.radians(2.5),
+            },
+            {
+                "r": 0.0025,  # 0.002 # m
+                "beta_step": np.radians(30.0),
+                "dtheta_step": np.radians(0.25),
+                "abs_max_delta_dtheta": np.radians(1.25),
+            },
+            {
+                "r": 0.001,  # 0.002 # m
+                "beta_step": np.radians(30.0),
+                "dtheta_step": np.radians(0.1),
+                "abs_max_delta_dtheta": np.radians(0.5),
+            },
+        ]
 
+        # Search for best translation of distance r and rotation of step dtheta_step.
+        subloop_idx = 1
+        for search_camera_pose_control in search_camera_pose_control_list:
+            current_best_dx_dy_dtheta, current_best_rms_error, current_best_dist_optic_screen = (
+                self.search_for_best_camera_translation_and_rotation(
+                    current_best_dx_dy_dtheta,
+                    current_best_rms_error,
+                    current_best_dist_optic_screen,
+                    search_camera_pose_control["r"],
+                    search_camera_pose_control["beta_step"],
+                    search_camera_pose_control["dtheta_step"],
+                    search_camera_pose_control["abs_max_delta_dtheta"],
+                    r_cam_optic_input,
+                    v_cam_optic_cam_input,
+                    orientation,
+                    vxyz_corners_sfc,
+                    mask_processed,
+                    search_spiral,
+                    loop_idx,
+                    subloop_idx,
+                    loop_record_list,
+                )
+            )
+            subloop_idx += 1
+
+        # Return.
+        if self.debug.debug_active:
+            lt.info(
+                f'In optimize_camera_pose_preserving_aim_and_distance(), final best_dx_dy_dtheta={current_best_dx_dy_dtheta}; final best_rms_error={current_best_rms_error:.4f}pix'
+            )
+        return current_best_dx_dy_dtheta, current_best_rms_error, current_best_dist_optic_screen
+
+    # Camera Translation and Rotation
+    def search_for_best_camera_translation_and_rotation(
+        self,
+        current_best_dx_dy_dtheta: tuple[float, float, float],
+        current_best_rms_error: float,
+        current_best_dist_optic_screen: float,
+        r: float,
+        beta_step: float,
+        dtheta_step: float,
+        abs_max_delta_dtheta: float,
+        r_cam_optic_input: Rotation,
+        v_cam_optic_cam_input: Vxyz,
+        orientation: SpatialOrientation,
+        vxyz_corners_sfc: Vxyz,
+        mask_processed: np.ndarray,
+        search_spiral: list[tuple[int, int, float]],
+        loop_idx: int,
+        subloop_idx: int,
+        loop_record_list: list[dict],
+    ):
         # Search for best translation of distance r.
-        r = 0.01  # 0.002 # m
-        beta_step = np.radians(30.0)
         subsubloop_idx = 1
+        current_best_dx_dy_dtheta, current_best_rms_error, current_best_dist_optic_screen = (
+            self.search_for_best_camera_translation_of_distance_r(
+                current_best_dx_dy_dtheta,
+                current_best_rms_error,
+                current_best_dist_optic_screen,
+                r,
+                beta_step,
+                r_cam_optic_input,
+                v_cam_optic_cam_input,
+                orientation,
+                vxyz_corners_sfc,
+                mask_processed,
+                search_spiral,
+                loop_idx,
+                subloop_idx,
+                subsubloop_idx,
+                loop_record_list,
+            )
+        )
+        # Search for best rotation of step dtheta_step.
+        subsubloop_idx += 1
+        current_best_dx_dy_dtheta, current_best_rms_error, current_best_dist_optic_screen = (
+            self.search_for_best_camera_rotation_of_dtheta_step(
+                current_best_dx_dy_dtheta,
+                current_best_rms_error,
+                current_best_dist_optic_screen,
+                dtheta_step,
+                abs_max_delta_dtheta,
+                r_cam_optic_input,
+                v_cam_optic_cam_input,
+                orientation,
+                vxyz_corners_sfc,
+                mask_processed,
+                search_spiral,
+                loop_idx,
+                subloop_idx,
+                subsubloop_idx,
+                loop_record_list,
+            )
+        )
+        # Return.
+        return current_best_dx_dy_dtheta, current_best_rms_error, current_best_dist_optic_screen
+
+    # Camera Translation
+    def search_for_best_camera_translation_of_distance_r(
+        self,
+        current_best_dx_dy_dtheta: tuple[float, float, float],
+        current_best_rms_error: float,
+        current_best_dist_optic_screen: float,
+        r: float,
+        beta_step: float,
+        r_cam_optic_input: Rotation,
+        v_cam_optic_cam_input: Vxyz,
+        orientation: SpatialOrientation,
+        vxyz_corners_sfc: Vxyz,
+        mask_processed: np.ndarray,
+        search_spiral: list[tuple[int, int, float]],
+        loop_idx: int,
+        subloop_idx: int,
+        subsubloop_idx: int,
+        loop_record_list: list[dict],
+    ):
         while True:
             current_best_dx_dy_dtheta, current_best_rms_error, current_best_dist_optic_screen, better_solution_found = (
                 self.find_best_camera_translation_of_distance_r(
@@ -1610,441 +1747,7 @@ class SlopeSolver:
                 output_debug_figure=True,
                 debug_figure_status_str=f'r={r}m ',
             )
-
-        # Search for best rotation of step dtheta_step.
-        dtheta_step = np.radians(1.0)
-        abs_max_delta_dtheta = np.radians(10.0)
-        subsubloop_idx += 1
-        while True:
-            current_best_dx_dy_dtheta, current_best_rms_error, current_best_dist_optic_screen, better_solution_found = (
-                self.find_best_camera_rotation_of_dtheta_step(
-                    current_best_dx_dy_dtheta,
-                    current_best_rms_error,
-                    current_best_dist_optic_screen,
-                    dtheta_step,
-                    abs_max_delta_dtheta,
-                    r_cam_optic_input,
-                    v_cam_optic_cam_input,
-                    orientation,
-                    vxyz_corners_sfc,
-                    mask_processed,
-                    search_spiral,
-                )
-            )
-            subloop_record = {
-                "loop_idx": loop_idx,
-                "subloop_idx": subloop_idx,
-                "subsubloop_idx": subsubloop_idx,
-                "loop_action_list": ["find_best_camera_rotation_of_dtheta_step"],
-                "dtheta_step": dtheta_step,
-                "abs_max_delta_dtheta": abs_max_delta_dtheta,  # &&&& DELETE-SCAFFOLDING -- DELETE IF NEVER USED (AND THROUGHOUT BELOW)
-                "current_best_dx_dy_dtheta": current_best_dx_dy_dtheta,
-                "pose_rms": current_best_rms_error,
-                "pose_dist_optic_screen": current_best_dist_optic_screen,
-                "better_solution_found": better_solution_found,  # &&&& DELETE-SCAFFOLDING -- DELETE IF NEVER USED (AND THROUGHOUT BELOW)
-            }
-            loop_record_list.append(subloop_record)
-            if self.debug.debug_active:
-                lt.info(
-                    f'In optimize_camera_pose_preserving_aim_and_distance(), after rot dth_step={np.degrees(dtheta_step)}deg, '
-                    f'best_dx_dy_dth = ({current_best_dx_dy_dtheta[0]:.3f}, {current_best_dx_dy_dtheta[1]:.3f}, {np.degrees(current_best_dx_dy_dtheta[2]):.4f}, ), '
-                    f'best_rms = {current_best_rms_error:.5f}, '
-                    f'better_found = {better_solution_found}'
-                )
-            if not better_solution_found:
-                break
-            else:
-                subsubloop_idx += 1
-        # Debugging output.
-        if self.debug.debug_active:
-            # Force output of debugging figure, which requires some recomputation.
-            # Don't capture the returned values.
-            self.compute_pose_alignment_error_for_proposed_camera_adjustment(
-                current_best_dx_dy_dtheta,
-                r_cam_optic_input,
-                v_cam_optic_cam_input,
-                orientation,
-                vxyz_corners_sfc,
-                mask_processed,
-                search_spiral,
-                output_debug_figure=True,
-                debug_figure_status_str=f'dth_step={np.degrees(dtheta_step)}deg ',
-            )
-
-        # Next resolution.
-        subloop_idx += 1
-
-        # Search for best translation of distance r.
-        r = 0.005  # 0.002 # m
-        beta_step = np.radians(30.0)
-        subsubloop_idx = 1
-        while True:
-            current_best_dx_dy_dtheta, current_best_rms_error, current_best_dist_optic_screen, better_solution_found = (
-                self.find_best_camera_translation_of_distance_r(
-                    current_best_dx_dy_dtheta,
-                    current_best_rms_error,
-                    current_best_dist_optic_screen,
-                    r,
-                    beta_step,
-                    r_cam_optic_input,
-                    v_cam_optic_cam_input,
-                    orientation,
-                    vxyz_corners_sfc,
-                    mask_processed,
-                    search_spiral,
-                )
-            )
-            subloop_record = {
-                "loop_idx": loop_idx,
-                "subloop_idx": subloop_idx,
-                "subsubloop_idx": subsubloop_idx,
-                "loop_action_list": ["find_best_camera_translation_of_distance_r"],
-                "r": r,
-                "beta_step": beta_step,
-                "current_best_dx_dy_dtheta": current_best_dx_dy_dtheta,
-                "pose_rms": current_best_rms_error,
-                "pose_dist_optic_screen": current_best_dist_optic_screen,
-                "better_solution_found": better_solution_found,
-            }
-            loop_record_list.append(subloop_record)
-            if self.debug.debug_active:
-                lt.info(
-                    f'In optimize_camera_pose_preserving_aim_and_distance(), after trans r={r}m, '
-                    f'best_dx_dy_dth = ({current_best_dx_dy_dtheta[0]:.3f}, {current_best_dx_dy_dtheta[1]:.3f}, {np.degrees(current_best_dx_dy_dtheta[2]):.4f}, ), '
-                    f'best_rms = {current_best_rms_error:.5f}, '
-                    f'better_found = {better_solution_found}'
-                )
-            if not better_solution_found:
-                break
-            else:
-                subsubloop_idx += 1
-        # Debugging output.
-        if self.debug.debug_active:
-            # Force output of debugging figure, which requires some recomputation.
-            # Don't capture the returned values.
-            self.compute_pose_alignment_error_for_proposed_camera_adjustment(
-                current_best_dx_dy_dtheta,
-                r_cam_optic_input,
-                v_cam_optic_cam_input,
-                orientation,
-                vxyz_corners_sfc,
-                mask_processed,
-                search_spiral,
-                output_debug_figure=True,
-                debug_figure_status_str=f'r={r}m ',
-            )
-
-        # Search for best rotation of step dtheta_step.
-        dtheta_step = np.radians(0.5)
-        abs_max_delta_dtheta = np.radians(2.5)
-        subsubloop_idx += 1
-        while True:
-            current_best_dx_dy_dtheta, current_best_rms_error, current_best_dist_optic_screen, better_solution_found = (
-                self.find_best_camera_rotation_of_dtheta_step(
-                    current_best_dx_dy_dtheta,
-                    current_best_rms_error,
-                    current_best_dist_optic_screen,
-                    dtheta_step,
-                    abs_max_delta_dtheta,
-                    r_cam_optic_input,
-                    v_cam_optic_cam_input,
-                    orientation,
-                    vxyz_corners_sfc,
-                    mask_processed,
-                    search_spiral,
-                )
-            )
-            subloop_record = {
-                "loop_idx": loop_idx,
-                "subloop_idx": subloop_idx,
-                "subsubloop_idx": subsubloop_idx,
-                "loop_action_list": ["find_best_camera_rotation_of_dtheta_step"],
-                "dtheta_step": dtheta_step,
-                "abs_max_delta_dtheta": abs_max_delta_dtheta,
-                "current_best_dx_dy_dtheta": current_best_dx_dy_dtheta,
-                "pose_rms": current_best_rms_error,
-                "pose_dist_optic_screen": current_best_dist_optic_screen,
-                "better_solution_found": better_solution_found,
-            }
-            loop_record_list.append(subloop_record)
-            if self.debug.debug_active:
-                lt.info(
-                    f'In optimize_camera_pose_preserving_aim_and_distance(), after rot dth_step={np.degrees(dtheta_step)}deg, '
-                    f'best_dx_dy_dth = ({current_best_dx_dy_dtheta[0]:.3f}, {current_best_dx_dy_dtheta[1]:.3f}, {np.degrees(current_best_dx_dy_dtheta[2]):.4f}, ), '
-                    f'best_rms = {current_best_rms_error:.5f}, '
-                    f'better_found = {better_solution_found}'
-                )
-            if not better_solution_found:
-                break
-            else:
-                subsubloop_idx += 1
-        # Debugging output.
-        if self.debug.debug_active:
-            # Force output of debugging figure, which requires some recomputation.
-            # Don't capture the returned values.
-            self.compute_pose_alignment_error_for_proposed_camera_adjustment(
-                current_best_dx_dy_dtheta,
-                r_cam_optic_input,
-                v_cam_optic_cam_input,
-                orientation,
-                vxyz_corners_sfc,
-                mask_processed,
-                search_spiral,
-                output_debug_figure=True,
-                debug_figure_status_str=f'dth_step={np.degrees(dtheta_step)}deg ',
-            )
-
-        # Next resolution.
-        subloop_idx += 1
-
-        # Search for best translation of distance r.
-        r = 0.0025  # 0.002 # m
-        beta_step = np.radians(30.0)
-        subsubloop_idx = 1
-        while True:
-            current_best_dx_dy_dtheta, current_best_rms_error, current_best_dist_optic_screen, better_solution_found = (
-                self.find_best_camera_translation_of_distance_r(
-                    current_best_dx_dy_dtheta,
-                    current_best_rms_error,
-                    current_best_dist_optic_screen,
-                    r,
-                    beta_step,
-                    r_cam_optic_input,
-                    v_cam_optic_cam_input,
-                    orientation,
-                    vxyz_corners_sfc,
-                    mask_processed,
-                    search_spiral,
-                )
-            )
-            subloop_record = {
-                "loop_idx": loop_idx,
-                "subloop_idx": subloop_idx,
-                "subsubloop_idx": subsubloop_idx,
-                "loop_action_list": ["find_best_camera_translation_of_distance_r"],
-                "r": r,
-                "beta_step": beta_step,
-                "current_best_dx_dy_dtheta": current_best_dx_dy_dtheta,
-                "pose_rms": current_best_rms_error,
-                "pose_dist_optic_screen": current_best_dist_optic_screen,
-                "better_solution_found": better_solution_found,
-            }
-            loop_record_list.append(subloop_record)
-            if self.debug.debug_active:
-                lt.info(
-                    f'In optimize_camera_pose_preserving_aim_and_distance(), after trans r={r}m, '
-                    f'best_dx_dy_dth = ({current_best_dx_dy_dtheta[0]:.3f}, {current_best_dx_dy_dtheta[1]:.3f}, {np.degrees(current_best_dx_dy_dtheta[2]):.4f}, ), '
-                    f'best_rms = {current_best_rms_error:.5f}, '
-                    f'better_found = {better_solution_found}'
-                )
-            if not better_solution_found:
-                break
-            else:
-                subsubloop_idx += 1
-        # Debugging output.
-        if self.debug.debug_active:
-            # Force output of debugging figure, which requires some recomputation.
-            # Don't capture the returned values.
-            self.compute_pose_alignment_error_for_proposed_camera_adjustment(
-                current_best_dx_dy_dtheta,
-                r_cam_optic_input,
-                v_cam_optic_cam_input,
-                orientation,
-                vxyz_corners_sfc,
-                mask_processed,
-                search_spiral,
-                output_debug_figure=True,
-                debug_figure_status_str=f'r={r}m ',
-            )
-
-        # Search for best rotation of step dtheta_step.
-        dtheta_step = np.radians(0.25)
-        abs_max_delta_dtheta = np.radians(1.25)
-        subsubloop_idx += 1
-        while True:
-            current_best_dx_dy_dtheta, current_best_rms_error, current_best_dist_optic_screen, better_solution_found = (
-                self.find_best_camera_rotation_of_dtheta_step(
-                    current_best_dx_dy_dtheta,
-                    current_best_rms_error,
-                    current_best_dist_optic_screen,
-                    dtheta_step,
-                    abs_max_delta_dtheta,
-                    r_cam_optic_input,
-                    v_cam_optic_cam_input,
-                    orientation,
-                    vxyz_corners_sfc,
-                    mask_processed,
-                    search_spiral,
-                )
-            )
-            subloop_record = {
-                "loop_idx": loop_idx,
-                "subloop_idx": subloop_idx,
-                "subsubloop_idx": subsubloop_idx,
-                "loop_action_list": ["find_best_camera_rotation_of_dtheta_step"],
-                "dtheta_step": dtheta_step,
-                "abs_max_delta_dtheta": abs_max_delta_dtheta,
-                "current_best_dx_dy_dtheta": current_best_dx_dy_dtheta,
-                "pose_rms": current_best_rms_error,
-                "pose_dist_optic_screen": current_best_dist_optic_screen,
-                "better_solution_found": better_solution_found,
-            }
-            loop_record_list.append(subloop_record)
-            if self.debug.debug_active:
-                lt.info(
-                    f'In optimize_camera_pose_preserving_aim_and_distance(), after rot dth_step={np.degrees(dtheta_step)}deg, '
-                    f'best_dx_dy_dth = ({current_best_dx_dy_dtheta[0]:.3f}, {current_best_dx_dy_dtheta[1]:.3f}, {np.degrees(current_best_dx_dy_dtheta[2]):.4f}, ), '
-                    f'best_rms = {current_best_rms_error:.5f}, '
-                    f'better_found = {better_solution_found}'
-                )
-            if not better_solution_found:
-                break
-            else:
-                subsubloop_idx += 1
-        # Debugging output.
-        if self.debug.debug_active:
-            # Force output of debugging figure, which requires some recomputation.
-            # Don't capture the returned values.
-            self.compute_pose_alignment_error_for_proposed_camera_adjustment(
-                current_best_dx_dy_dtheta,
-                r_cam_optic_input,
-                v_cam_optic_cam_input,
-                orientation,
-                vxyz_corners_sfc,
-                mask_processed,
-                search_spiral,
-                output_debug_figure=True,
-                debug_figure_status_str=f'dth_step={np.degrees(dtheta_step)}deg ',
-            )
-
-        # Next resolution.
-        subloop_idx += 1
-
-        # Search for best translation of distance r.
-        r = 0.001  # 0.002 # m
-        beta_step = np.radians(30.0)
-        subsubloop_idx = 1
-        while True:
-            current_best_dx_dy_dtheta, current_best_rms_error, current_best_dist_optic_screen, better_solution_found = (
-                self.find_best_camera_translation_of_distance_r(
-                    current_best_dx_dy_dtheta,
-                    current_best_rms_error,
-                    current_best_dist_optic_screen,
-                    r,
-                    beta_step,
-                    r_cam_optic_input,
-                    v_cam_optic_cam_input,
-                    orientation,
-                    vxyz_corners_sfc,
-                    mask_processed,
-                    search_spiral,
-                )
-            )
-            subloop_record = {
-                "loop_idx": loop_idx,
-                "subloop_idx": subloop_idx,
-                "subsubloop_idx": subsubloop_idx,
-                "loop_action_list": ["find_best_camera_translation_of_distance_r"],
-                "r": r,
-                "beta_step": beta_step,
-                "current_best_dx_dy_dtheta": current_best_dx_dy_dtheta,
-                "pose_rms": current_best_rms_error,
-                "pose_dist_optic_screen": current_best_dist_optic_screen,
-                "better_solution_found": better_solution_found,
-            }
-            loop_record_list.append(subloop_record)
-            if self.debug.debug_active:
-                lt.info(
-                    f'In optimize_camera_pose_preserving_aim_and_distance(), after trans r={r}m, '
-                    f'best_dx_dy_dth = ({current_best_dx_dy_dtheta[0]:.3f}, {current_best_dx_dy_dtheta[1]:.3f}, {np.degrees(current_best_dx_dy_dtheta[2]):.4f}, ), '
-                    f'best_rms = {current_best_rms_error:.5f}, '
-                    f'better_found = {better_solution_found}'
-                )
-            if not better_solution_found:
-                break
-            else:
-                subsubloop_idx += 1
-        # Debugging output.
-        if self.debug.debug_active:
-            # Force output of debugging figure, which requires some recomputation.
-            # Don't capture the returned values.
-            self.compute_pose_alignment_error_for_proposed_camera_adjustment(
-                current_best_dx_dy_dtheta,
-                r_cam_optic_input,
-                v_cam_optic_cam_input,
-                orientation,
-                vxyz_corners_sfc,
-                mask_processed,
-                search_spiral,
-                output_debug_figure=True,
-                debug_figure_status_str=f'r={r}m ',
-            )
-
-        # Search for best rotation of step dtheta_step.
-        dtheta_step = np.radians(0.1)
-        abs_max_delta_dtheta = np.radians(0.5)
-        subsubloop_idx += 1
-        while True:
-            current_best_dx_dy_dtheta, current_best_rms_error, current_best_dist_optic_screen, better_solution_found = (
-                self.find_best_camera_rotation_of_dtheta_step(
-                    current_best_dx_dy_dtheta,
-                    current_best_rms_error,
-                    current_best_dist_optic_screen,
-                    dtheta_step,
-                    abs_max_delta_dtheta,
-                    r_cam_optic_input,
-                    v_cam_optic_cam_input,
-                    orientation,
-                    vxyz_corners_sfc,
-                    mask_processed,
-                    search_spiral,
-                )
-            )
-            subloop_record = {
-                "loop_idx": loop_idx,
-                "subloop_idx": subloop_idx,
-                "subsubloop_idx": subsubloop_idx,
-                "loop_action_list": ["find_best_camera_rotation_of_dtheta_step"],
-                "dtheta_step": dtheta_step,
-                "abs_max_delta_dtheta": abs_max_delta_dtheta,
-                "current_best_dx_dy_dtheta": current_best_dx_dy_dtheta,
-                "pose_rms": current_best_rms_error,
-                "pose_dist_optic_screen": current_best_dist_optic_screen,
-                "better_solution_found": better_solution_found,
-            }
-            loop_record_list.append(subloop_record)
-            if self.debug.debug_active:
-                lt.info(
-                    f'In optimize_camera_pose_preserving_aim_and_distance(), after rot dth_step={np.degrees(dtheta_step)}deg, '
-                    f'best_dx_dy_dth = ({current_best_dx_dy_dtheta[0]:.3f}, {current_best_dx_dy_dtheta[1]:.3f}, {np.degrees(current_best_dx_dy_dtheta[2]):.4f}, ), '
-                    f'best_rms = {current_best_rms_error:.5f}, '
-                    f'better_found = {better_solution_found}'
-                )
-            if not better_solution_found:
-                break
-            else:
-                subsubloop_idx += 1
-        # Debugging output.
-        if self.debug.debug_active:
-            # Force output of debugging figure, which requires some recomputation.
-            # Don't capture the returned values.
-            self.compute_pose_alignment_error_for_proposed_camera_adjustment(
-                current_best_dx_dy_dtheta,
-                r_cam_optic_input,
-                v_cam_optic_cam_input,
-                orientation,
-                vxyz_corners_sfc,
-                mask_processed,
-                search_spiral,
-                output_debug_figure=True,
-                debug_figure_status_str=f'dth_step={np.degrees(dtheta_step)}deg ',
-            )
-
         # Return.
-        if self.debug.debug_active:
-            lt.info(
-                f'In optimize_camera_pose_preserving_aim_and_distance(), final best_dx_dy_dtheta={current_best_dx_dy_dtheta}; final best_rms_error={current_best_rms_error:.4f}pix'
-            )
         return current_best_dx_dy_dtheta, current_best_rms_error, current_best_dist_optic_screen
 
     def find_best_camera_translation_of_distance_r(
@@ -2119,6 +1822,84 @@ class SlopeSolver:
 
         # Return.
         return current_best_dx_dy_dtheta, current_best_rms_error, current_best_dist_optic_screen, better_solution_found
+
+    # Camera Rotation
+    def search_for_best_camera_rotation_of_dtheta_step(
+        self,
+        current_best_dx_dy_dtheta: tuple[float, float, float],
+        current_best_rms_error: float,
+        current_best_dist_optic_screen: float,
+        dtheta_step: float,
+        abs_max_delta_dtheta: float,
+        r_cam_optic_input: Rotation,
+        v_cam_optic_cam_input: Vxyz,
+        orientation: SpatialOrientation,
+        vxyz_corners_sfc: Vxyz,
+        mask_processed: np.ndarray,
+        search_spiral: list[tuple[int, int, float]],
+        loop_idx: int,
+        subloop_idx: int,
+        subsubloop_idx: int,
+        loop_record_list: list[dict],
+    ):
+        while True:
+            current_best_dx_dy_dtheta, current_best_rms_error, current_best_dist_optic_screen, better_solution_found = (
+                self.find_best_camera_rotation_of_dtheta_step(
+                    current_best_dx_dy_dtheta,
+                    current_best_rms_error,
+                    current_best_dist_optic_screen,
+                    dtheta_step,
+                    abs_max_delta_dtheta,
+                    r_cam_optic_input,
+                    v_cam_optic_cam_input,
+                    orientation,
+                    vxyz_corners_sfc,
+                    mask_processed,
+                    search_spiral,
+                )
+            )
+            subloop_record = {
+                "loop_idx": loop_idx,
+                "subloop_idx": subloop_idx,
+                "subsubloop_idx": subsubloop_idx,
+                "loop_action_list": ["find_best_camera_rotation_of_dtheta_step"],
+                "dtheta_step": dtheta_step,
+                "abs_max_delta_dtheta": abs_max_delta_dtheta,  # &&&& DELETE-SCAFFOLDING -- DELETE IF NEVER USED (AND THROUGHOUT BELOW)
+                "current_best_dx_dy_dtheta": current_best_dx_dy_dtheta,
+                "pose_rms": current_best_rms_error,
+                "pose_dist_optic_screen": current_best_dist_optic_screen,
+                "better_solution_found": better_solution_found,  # &&&& DELETE-SCAFFOLDING -- DELETE IF NEVER USED (AND THROUGHOUT BELOW)
+            }
+            loop_record_list.append(subloop_record)
+            if self.debug.debug_active:
+                lt.info(
+                    f'In optimize_camera_pose_preserving_aim_and_distance(), after rot dth_step={np.degrees(dtheta_step)}deg, '
+                    f'best_dx_dy_dth = ({current_best_dx_dy_dtheta[0]:.3f}, {current_best_dx_dy_dtheta[1]:.3f}, {np.degrees(current_best_dx_dy_dtheta[2]):.4f}, ), '
+                    f'best_rms = {current_best_rms_error:.5f}, '
+                    f'better_found = {better_solution_found}'
+                )
+            if not better_solution_found:
+                break
+            else:
+                subsubloop_idx += 1
+        # Debugging output.
+        if self.debug.debug_active:
+            # Force output of debugging figure, which requires some recomputation.
+            # Don't capture the returned values.
+            self.compute_pose_alignment_error_for_proposed_camera_adjustment(
+                current_best_dx_dy_dtheta,
+                r_cam_optic_input,
+                v_cam_optic_cam_input,
+                orientation,
+                vxyz_corners_sfc,
+                mask_processed,
+                search_spiral,
+                output_debug_figure=True,
+                debug_figure_status_str=f'dth_step={np.degrees(dtheta_step)}deg ',
+            )
+
+        # Return.
+        return current_best_dx_dy_dtheta, current_best_rms_error, current_best_dist_optic_screen
 
     def find_best_camera_rotation_of_dtheta_step(
         self,

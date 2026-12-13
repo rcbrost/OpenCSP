@@ -597,61 +597,6 @@ class ProcessSofastFringe(ProcessSofastAbstract):
             )
             self.data_geometry_facet[idx_facet].v_screen_points_facet = v_screen_points_facet
 
-    # def _solve_slopes(self, surfaces: list[Surface2DAbstract]) -> None:
-    #     """
-    #     Solves slopes of each active pixel for each facet.
-
-    #     Parameters
-    #     ----------
-    #     surface_data : list[Surface2DAbstract]
-    #         List of surface definition classes.
-    #     """
-    #     # Check inputs
-    #     if self.data_geometry_facet is None:
-    #         lt.error_and_raise(ValueError, "Not all facets geometrically processed; cannot solve slopes.")
-
-    #     # Loop through all input facets and solve slopes
-    #     self.data_calculation_facet = []
-    #     for facet_idx in range(self.num_facets):
-    #         # Check debug status
-    #         if self.params.debug_slope_solver.debug_active:
-    #             self.params.debug_slope_solver.optic_data = self.data_facet_def[facet_idx]
-
-    #         # Instantiate slope solver object
-    #         kwargs = {
-    #             "v_optic_cam_optic": self.data_geometry_facet[facet_idx].spatial_orientation.v_optic_cam_optic,
-    #             "u_active_pixel_pointing_optic": self.data_geometry_facet[facet_idx].u_pixel_pointing_facet,
-    #             "u_measure_pixel_pointing_optic": self.data_geometry_facet[facet_idx].u_cam_measure_point_facet,
-    #             "v_screen_points_screen": self.data_geometry_facet[facet_idx].v_screen_points_screen,
-    #             "v_screen_points_facet": self.data_geometry_facet[facet_idx].v_screen_points_facet,
-    #             "v_optic_screen_optic": self.data_geometry_facet[facet_idx].spatial_orientation.v_optic_screen_optic,
-    #             "v_align_point_optic": self.data_geometry_facet[facet_idx].v_align_point_facet,
-    #             "dist_optic_screen": self.data_geometry_facet[facet_idx].measure_point_screen_distance,
-    #             "surface": surfaces[facet_idx],
-    #             "debug": self.params.debug_slope_solver,
-    #         }
-
-    #         # Instantiate slope solver
-    #         slope_solver = SlopeSolver(**kwargs)
-
-    #         # &&&& DELETE-SCAFFOLDING -- BEGIN NEW GEN 2 SOLVER ALGORITHM
-    #         # # Perform surface fitting
-    #         # slope_solver.fit_surface()
-
-    #         # # Perform full slope solving
-    #         # slope_solver.solve_slopes()
-    #         # &&&& DELETE-SCAFFOLDING -- NOTE solve_slopes() IS ELIMINATED BY NEW fit_surface_2() ALGORITHM
-
-    #         # Perform surface fitting
-    #         slope_solver.fit_surface_2(self.orientation)
-    #         # &&&& DELETE-SCAFFOLDING -- END NEW GEN 2 SOLVER ALGORITHM
-
-    #         # Save slope data
-    #         self.data_calculation_facet.append(slope_solver.get_data())
-
-    #     # Save input surface parameters data
-    #     self.data_surfaces = surfaces
-
     def _solve_slopes_sf2gen3(self, surfaces: list[Surface2DAbstract]) -> None:
         """
         Solves slopes of each active pixel for each facet.
@@ -689,17 +634,8 @@ class ProcessSofastFringe(ProcessSofastAbstract):
             # Instantiate slope solver
             slope_solver = SlopeSolver(**kwargs)
 
-            # &&&& DELETE-SCAFFOLDING -- BEGIN NEW GEN 3 SOLVER ALGORITHM
-            # # Perform surface fitting
-            # slope_solver.fit_surface()
-
-            # # Perform full slope solving
-            # slope_solver.solve_slopes()
-            # &&&& DELETE-SCAFFOLDING -- NOTE solve_slopes() IS ELIMINATED BY NEW fit_surface_2() ALGORITHM
-
             # Perform surface fitting
             slope_solver.fit_surface_sf2gen3(self.orientation)
-            # &&&& DELETE-SCAFFOLDING -- END NEW GEN 3 SOLVER ALGORITHM
 
             # Save slope data
             self.data_calculation_facet.append(slope_solver.get_data())

@@ -361,6 +361,87 @@ def fit_surface_loop_record_str_6(loop_record: dict) -> str:
     return line_str
 
 
+# SOLVER LOOP PROGRESS SUMMARY -- ALL
+
+
+def output_fit_surface_loop_record_tables(loop_record_list: list[dict], calling_routine: str) -> None:
+    lt.info("\nIn " + calling_routine + "(), loop_record_action_list:")
+    lt.info(fit_surface_loop_record_column_headings_action())
+    lt.info(fit_surface_loop_record_column_headings_separator_action())
+    for loop_record in loop_record_list:
+        lt.info(fit_surface_loop_record_str_action(loop_record))
+    lt.info(fit_surface_loop_record_column_headings_separator_action())
+
+    lt.info("\nIn " + calling_routine + "(), Loop convergence parameters:")
+    lt.info(fit_surface_loop_record_column_headings_5())
+    lt.info(fit_surface_loop_record_column_headings_units_5())
+    lt.info(fit_surface_loop_record_column_headings_separator_5())
+    for loop_record in loop_record_list:
+        lt.info(fit_surface_loop_record_str_5(loop_record))
+    lt.info(fit_surface_loop_record_column_headings_separator_5())
+
+    lt.info("\nIn " + calling_routine + "(), Loop solution health parameters:")
+    lt.info(fit_surface_loop_record_column_headings_6())
+    lt.info(fit_surface_loop_record_column_headings_units_6())
+    lt.info(fit_surface_loop_record_column_headings_separator_6())
+    for loop_record in loop_record_list:
+        lt.info(fit_surface_loop_record_str_6(loop_record))
+    lt.info(fit_surface_loop_record_column_headings_separator_6())
+
+
+# GENERAL DEBUGGING PLOT
+
+# # DELETE-SCAFFOLDING -- IS THIS ROUTINE NEVER USED?
+# def plot_debug_plots(debug: SlopeSolverDataDebug, surface: Surface2DAbstract, title: str, idx1: int, idx2: int, az_el_roll_deg: tuple[float, float, float] = None):
+#     # Create figure and axes
+#     if debug.slope_solver_single_plot and isinstance(debug.slope_solver_figures, list):
+#         # Create first figure if needed
+#         fig = plt.figure()
+#         axes = fig.add_subplot(projection="3d")
+#         debug.slope_solver_figures = fig
+#         # Plot facet corners
+#         facet_outline = debug.optic_data.v_facet_corners.data
+#         axes.scatter(*facet_outline, color="k")
+#         # Format
+#         axes.set_title("Slope Solver: " + title)
+#     elif debug.slope_solver_single_plot:
+#         # Get axes for single plot
+#         axes = debug.slope_solver_figures.gca()
+#     else:
+#         # Create a new figure
+#         fig = plt.figure(figsize=(12, 9))
+#         axes = fig.add_subplot(projection="3d", proj_type='ortho')
+#         debug.slope_solver_figures.append(fig)
+#         # Plot facet corners
+#         facet_outline = debug.optic_data.v_facet_corners.data
+#         axes.scatter(
+#             *facet_outline, color="lightgreen", label="Facet Vertices"
+#         )  # &&&& DELETE-SCAFFOLDING -- COLOR WAS "k"
+#         # Plot high-resolution facet corners
+#         facet_outline = debug.optic_data.v_facet_corners_hires.data
+#         axes.scatter(*facet_outline, s=10, color="blue", label="Facet Vertices (High Resolution)")
+#         # Format
+#         axes.set_title(f"Slope Solver ({idx1:d}, {idx2:d}): " + title)
+
+#     # Set view direction, if desired.
+#     if az_el_roll_deg is not None:
+#         azimuth_deg = az_el_roll_deg[0]
+#         elevation_deg = az_el_roll_deg[1]
+#         roll_deg = az_el_roll_deg[2]
+#         axes.view_init(azim=azimuth_deg, elev=elevation_deg, roll=roll_deg)
+
+#     # Plot intersection points
+#     surface.plot_intersection_points(
+#         axes,
+#         debug.slope_solver_point_downsample,
+#         debug.slope_solver_camera_rays_length,
+#         debug.slope_solver_plot_camera_screen_points,
+#     )
+
+#     # Add legend
+#     plt.legend()
+
+
 # INTERSECTION SURFACE, DEFINING VERTICES, CAMERA
 
 
@@ -513,103 +594,6 @@ def figure_intersection_surface_situation_world(
     trans_screen_world = debug.debug_geometry.trans_screen_world
     trans_camera_world = trans_screen_world * orientation.trans_screen_cam.inv()
     trans_mirror_world = trans_screen_world * orientation.trans_screen_optic.inv()
-
-    # &&&& DELETE-SCAFFOLDING -- ONCE THIS IS STABLE AND IN THE RIGHT DRAW ORDER, DELETE OBSOLETE CODE BLOCK BELOW
-    # # Plot rays
-    # if plot_camera_rays:
-    #     if not hasattr(surface, 'slopes'):
-    #         # Then simply draw the camera pixel pointing rays.
-    #         u_active_pixel_pointing_optic_downsample = surface.u_active_pixel_pointing_optic[::camera_ray_downsample]
-    #         u_active_pixel_pointing_cam = u_active_pixel_pointing_optic_downsample.rotate(orientation.r_cam_optic.inv())
-    #         u_active_pixel_pointing_world = u_active_pixel_pointing_cam.rotate(trans_camera_world.R)
-    #         for vxyz_ray in u_active_pixel_pointing_world:
-    #             xs = [trans_camera_world.V.x, trans_camera_world.V.x + (vxyz_ray.x * camera_ray_length)]
-    #             ys = [trans_camera_world.V.y, trans_camera_world.V.y + (vxyz_ray.y * camera_ray_length)]
-    #             zs = [trans_camera_world.V.z, trans_camera_world.V.z + (vxyz_ray.z * camera_ray_length)]
-    #             vxyz_ray = Vxyz([xs, ys, zs])
-    #             vxyz_ray.draw_line(fig_rec, style=rcps.outline(color="pink"))  # Don't label -- too many rays
-    #     else:
-    #         # Draw rays showing the camera-to-mirror-to-screen reflections
-    #         u_active_pixel_pointing_optic = surface.u_active_pixel_pointing_optic
-    #         v_surf_int_pts_optic = surface.v_surf_int_pts_optic
-    #         slopes_optic = surface.slopes
-    #         n_pixel_pointing = u_active_pixel_pointing_optic.len()
-    #         n_intersect_pts = v_surf_int_pts_optic.len()
-    #         n_slopes = slopes_optic.shape[1]
-    #         if n_pixel_pointing != n_intersect_pts:
-    #             lt.error_and_raise(
-    #                 f"ERROR: In figure_intersection_surface_situation_world(), n_pixel_pointing={n_pixel_pointing} does not match n_intersect_pts={n_intersect_pts}"
-    #             )
-    #         if n_pixel_pointing != n_slopes:
-    #             lt.error_and_raise(
-    #                 f"ERROR: In figure_intersection_surface_situation_world(), n_pixel_pointing={n_pixel_pointing} does not match n_slopes={n_slopes}"
-    #             )
-    #         vxyz_cam_world = trans_camera_world.V
-    #         for idx in range(0, n_pixel_pointing, 10000):
-    #             # &&&& DELETE-SCAFFOLDING -- CONSIDER VECTORIZING THIS
-    #             # Fetch needed data.
-    #             uxyz_pixel_ray_optic = u_active_pixel_pointing_optic[idx]
-    #             vxyz_int_pt_optic = v_surf_int_pts_optic[idx]
-    #             slope_x = slopes_optic[0, idx]
-    #             slope_y = slopes_optic[1, idx]
-    #             # Construct, check, and draw camera-to-mirror ray.
-    #             vxyz_int_pt_world = trans_mirror_world.apply(vxyz_int_pt_optic)
-    #             vxyz_camera_to_mirror = vxyz_int_pt_world - vxyz_cam_world
-    #             uxyz_camera_to_mirror = vxyz_camera_to_mirror.normalize()
-    #             # If the input vectors are both unit length, then the cross product equals
-    #             # the sine of the angle.  But if the angle is small, this is simply the
-    #             # angle, in radians.  Since we expect the angle to be very small, we'll
-    #             # skip the arcsin() call here.
-    #             uxyz_pixel_ray_cam = uxyz_pixel_ray_optic.rotate(orientation.r_cam_optic.inv())
-    #             uxyz_pixel_ray_world = uxyz_pixel_ray_cam.rotate(trans_camera_world.R)
-    #             comparison_angle = uxyz_pixel_ray_world.cross(uxyz_camera_to_mirror).magnitude()[0]
-    #             if comparison_angle > 0.0001:  # 0.1 milliradian tolerance
-    #                 lt.error_and_raise(
-    #                     ValueError,
-    #                     f"ERROR: In figure_intersection_surface_situation_world(), comparison_angle={comparison_angle} is not near zero.",
-    #                 )
-    #             camera_to_mirror_xs = [trans_camera_world.V.x, trans_camera_world.V.x + vxyz_camera_to_mirror.x]
-    #             camera_to_mirror_ys = [trans_camera_world.V.y, trans_camera_world.V.y + vxyz_camera_to_mirror.y]
-    #             camera_to_mirror_zs = [trans_camera_world.V.z, trans_camera_world.V.z + vxyz_camera_to_mirror.z]
-    #             vxyz_camera_to_mirror_world = Vxyz([camera_to_mirror_xs, camera_to_mirror_ys, camera_to_mirror_zs])
-    #             vxyz_camera_to_mirror_world.draw_line(fig_rec, style=rcps.outline(color="pink"))
-    #             # Construct, check, and draw mirror surface normal.
-    #             uxyz_normal_optic = Uxyz([-slope_x, -slope_y, 1])
-    #             uxyz_normal_world = uxyz_normal_optic.rotate(trans_mirror_world.R)
-    #             normal_world_xs = [vxyz_int_pt_world.x, vxyz_int_pt_world.x + (uxyz_normal_world.x * 0.2)]
-    #             normal_world_ys = [vxyz_int_pt_world.y, vxyz_int_pt_world.y + (uxyz_normal_world.y * 0.2)]
-    #             normal_world_zs = [vxyz_int_pt_world.z, vxyz_int_pt_world.z + (uxyz_normal_world.z * 0.2)]
-    #             vxyz_normal_world = Vxyz([normal_world_xs, normal_world_ys, normal_world_zs])
-    #             vxyz_normal_world.draw_line(fig_rec, style=rcps.outline(color="pink", linestyle='--', linewidth=0.25))
-    #             # Construct, check, and draw mirror-to-screen ray.
-    #             # Given an incident vector i and a surface normal n, with normalized versions u_i and u_n,
-    #             # respectively, then the formula for the unit-length reflected ray u_r is:
-    #             #
-    #             #    u_r = u_i - [2(u_i dot u_n) u_n]
-    #             #
-    #             # For details, see https://math.stackexchange.com/questions/13261/how-to-get-a-reflection-vector#:~:text=Reflection%20Vector%20Formula:%20The%20reflection%20vector%20(r),the%20formula%20r%20=%20d%20-%202(d%E2%8B%85n)n.
-    #             #
-    #             # Set u_i and u_n, as Vxyz objects so they can be scaled.
-    #             u_i = uxyz_pixel_ray_world.as_Vxyz()
-    #             u_n = uxyz_normal_world.as_Vxyz()
-    #             vxyz_mirror_to_screen = u_i - (u_n * (2 * (u_i.dot(u_n))))
-    #             uxyz_mirror_to_screen = Uxyz(vxyz_mirror_to_screen.data)
-    #             mirror_to_screen_xs1 = [vxyz_int_pt_world.x, vxyz_int_pt_world.x + (uxyz_mirror_to_screen.x * 1.2)]
-    #             mirror_to_screen_ys1 = [vxyz_int_pt_world.y, vxyz_int_pt_world.y + (uxyz_mirror_to_screen.y * 1.2)]
-    #             mirror_to_screen_zs1 = [vxyz_int_pt_world.z, vxyz_int_pt_world.z + (uxyz_mirror_to_screen.z * 1.2)]
-    #             vxyz_mirror_to_screen1_world = Vxyz([mirror_to_screen_xs1, mirror_to_screen_ys1, mirror_to_screen_zs1])
-    #             vxyz_mirror_to_screen1_world.draw_line(fig_rec, style=rcps.outline(color="blue"))
-    #             # Draw reflection points on screen.
-    #             vxyz_reflection_pt = sf2.propagate_rays_to_plane(
-    #                 uxyz_mirror_to_screen, vxyz_int_pt_world, Vxyz([0, 1, 0]), (Uxyz([0, -1, 0]))
-    #             )
-    #             vxyz_reflection_pt.draw_line(fig_rec, style=rcps.marker(color="pink"))
-    #             # Construct and draw reflected line.
-    #             mirror_to_screen_xs = [vxyz_int_pt_world.x, vxyz_reflection_pt.x]
-    #             mirror_to_screen_ys = [vxyz_int_pt_world.y, vxyz_reflection_pt.y]
-    #             mirror_to_screen_zs = [vxyz_int_pt_world.z, vxyz_reflection_pt.z]
-    #             vxyz_mirror_to_screen_world = Vxyz([mirror_to_screen_xs, mirror_to_screen_ys, mirror_to_screen_zs])
-    #             vxyz_mirror_to_screen_world.draw_line(fig_rec, style=rcps.outline(color="magenta"))
 
     # Plot camera-ray-to-mirror intersection points.
     # The trisurf plot is only supported for 3-d axes.
@@ -1510,7 +1494,7 @@ def reproj_after_snap_snap_aux(
         label_points=label_points,
         label_color='green',
         label_size="xx-small",
-        legend_label='Snapped-to-Edge Points, Reprojected After SolvePnP',
+        legend_label='Snapped-to-Edge Points, Reprojected After Camera Pose',
     )
     # Legend
     fig_rec.view.axis.legend()
@@ -1528,10 +1512,16 @@ def reproj_after_snap_snap_aux(
 def reproj_after_fit(
     hires_pts_reproj_snap_1: Vxy,
     hires_pts_reproj_3: Vxy,
-    hires_pts_reproj_4: Vxy,
+    v_facet_corners_hires_4: Vxyz,
+    ori_new: SpatialOrientation,
     loop_idx: int,
     debug: SlopeSolverDataDebug,
 ) -> None:
+    # Compute up-to-date reprojected points.
+    hires_pts_reproj_4 = debug.debug_geometry.camera.project(
+        v_facet_corners_hires_4, ori_new.r_cam_optic.inv(), ori_new.v_cam_optic_cam
+    )
+    # Draw the reprojected points.
     reproj_after_fit_aux(
         hires_pts_reproj_snap_1, hires_pts_reproj_3, hires_pts_reproj_4, loop_idx=loop_idx, debug=debug
     )
@@ -1563,7 +1553,7 @@ def reproj_after_fit_aux(
         label_points=False,
         label_color='green',
         label_size="xx-small",
-        legend_label='Snap-to-Edge Points => SolvePnP New Camera Pose => 3-d Pts Reprojected',
+        legend_label='Snap-to-Edge Points => New Camera Pose => 3-d Pts Reprojected',
     )
     sdfs.plot_labeled_points(
         hires_pts_reproj_4,

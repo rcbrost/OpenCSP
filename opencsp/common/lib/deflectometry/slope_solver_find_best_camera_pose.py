@@ -38,7 +38,7 @@ def optimize_camera_pose_preserving_aim_and_distance(
     #
     # &&&& DELETE-SCAFFOLDING -- DISCUSS CUSTOM APPROACH, USED HERE. WHY IT WAS PURSUED (SEE ABOVE), AND ITS OWN WEAKNESSES.  IN PARTICULAR, THE UNDERLYING FUNCTION'S NON-MONOTONE BEHAVIOR IS A HAZARD.  THE SMALL-STEP ALGORITHM MAY PROVE VULNERABLE TO THIS, AND THUS IT MAY STILL BE WORTHWHILE TO MAKE THE UNDERLYING FUNCITON MONTONE AND RELIABLE.
     #
-    # &&&& DELETE-SCAFFOLDING -- NTOE STILL MIGHT BE A MUCH BETTER SOLUTION. LIST AS A SOFAST ISSUE.
+    # &&&& DELETE-SCAFFOLDING -- NOTE STILL MIGHT BE A MUCH BETTER SOLUTION. LIST AS A SOFAST ISSUE.
     #
     # We seek the (dx,dy,dtheta) point which shifts the camera to minimize the error between
     # reprojected points and the mask edges.
@@ -83,25 +83,6 @@ def optimize_camera_pose_preserving_aim_and_distance(
     #         out = minimize(sf2.dist_optic_screen_error, np.array([1.0]), args=args)
     #         scale = out.x[0]
 
-    # # &&&& DELETE-SCAFFOLDING -- MANUAL APPROACH. OBSOLETE.
-    # #
-    # camera_pose_dx = 0.022
-    # camera_pose_dy = 0.0
-    # camera_pose_dtheta = np.radians(3.5)
-    # # # &&&& DELETE-SCAFFOLDING -- DELETE ONCE TESTED
-    # # camera_pose_dx_dy_dtheta_array = np.array([camera_pose_dx, camera_pose_dy, camera_pose_dtheta])
-    # camera_pose_dx_dy_dtheta = (camera_pose_dx, camera_pose_dy, camera_pose_dtheta)
-    # camera_view_alignment_rms_error = self.compute_pose_alignment_error_for_proposed_camera_adjustment(
-    #     camera_pose_dx_dy_dtheta,
-    #     r_cam_optic_input,
-    #     v_cam_optic_cam_input,
-    #     orientation,
-    #     vxyz_corners_sfc,
-    #     mask_processed,
-    #     search_spiral,
-    # )
-    # return camera_pose_dx_dy_dtheta, camera_view_alignment_rms_error
-
     current_best_dx = 0.0  # m
     current_best_dy = 0.0  # m
     current_best_dtheta = 0.0  # radians
@@ -123,7 +104,6 @@ def optimize_camera_pose_preserving_aim_and_distance(
             debug=debug,
         )
     )
-    # if self.debug.debug_active:  # &&&& DELETE-SCAFFOLDING -- DELETE THIS
     if debug.debug_active:
         lt.info(
             f'In optimize_camera_pose_preserving_aim_and_distance(), current_best_dx_dy_dtheta={current_best_dx_dy_dtheta}; current_best_rms_error={current_best_rms_error}pix; current_best_dist_optic_screen={current_best_dist_optic_screen:.4f}'
@@ -159,7 +139,6 @@ def optimize_camera_pose_preserving_aim_and_distance(
         subloop_idx += 1
 
     # Return.
-    # if self.debug.debug_active:  # &&&& DELETE-SCAFFOLDING -- DELETE THIS
     if debug.debug_active:
         lt.info(
             f'In optimize_camera_pose_preserving_aim_and_distance(), final best_dx_dy_dtheta={current_best_dx_dy_dtheta}; final best_rms_error={current_best_rms_error:.4f}pix'
@@ -292,14 +271,13 @@ def search_for_best_camera_translation_of_distance_r(
             "subsubloop_idx": subsubloop_idx,
             "loop_action_list": ["find_best_camera_translation_of_distance_r"],
             "r": r,
-            "beta_step": beta_step,  # &&&& DELETE-SCAFFOLDING -- DELETE IF NEVER USED (AND THROUGHOUT BELOW)
+            "beta_step": beta_step,
             "current_best_dx_dy_dtheta": current_best_dx_dy_dtheta,
             "pose_rms": current_best_rms_error,
             "pose_dist_optic_screen": current_best_dist_optic_screen,
-            "better_solution_found": better_solution_found,  # &&&& DELETE-SCAFFOLDING -- DELETE IF NEVER USED (AND THROUGHOUT BELOW)
+            "better_solution_found": better_solution_found,
         }
         loop_record_list.append(subloop_record)
-        # if self.debug.debug_active:  # &&&& DELETE-SCAFFOLDING -- DELETE THIS
         if debug.debug_active:
             lt.info(
                 f'In optimize_camera_pose_preserving_aim_and_distance(), after trans r={r}m, '
@@ -312,7 +290,6 @@ def search_for_best_camera_translation_of_distance_r(
         else:
             subsubloop_idx += 1
     # Debugging output.
-    # if self.debug.debug_active:  # &&&& DELETE-SCAFFOLDING -- DELETE THIS
     if debug.debug_active:
         # Force output of debugging figure, which requires some recomputation.
         # Don't capture the returned values.
@@ -382,7 +359,6 @@ def find_best_camera_translation_of_distance_r(
             debug=debug,
         )
         # # Keep for detailed testing.
-        # # if self.debug.debug_active:  # &&&& DELETE-SCAFFOLDING -- DELETE THIS
         # if debug.debug_active:
         #     lt.info(
         #         f'In find_best_camera_translation_of_distance_r(), r={r}m; beta={np.degrees(beta):.2f}; this_dx_dy_dtheta={this_dx_dy_dtheta}; this_rms={this_rms_error}pix'
@@ -464,14 +440,13 @@ def search_for_best_camera_rotation_of_dtheta_step(
             "subsubloop_idx": subsubloop_idx,
             "loop_action_list": ["find_best_camera_rotation_of_dtheta_step"],
             "dtheta_step": dtheta_step,
-            "abs_max_delta_dtheta": abs_max_delta_dtheta,  # &&&& DELETE-SCAFFOLDING -- DELETE IF NEVER USED (AND THROUGHOUT BELOW)
+            "abs_max_delta_dtheta": abs_max_delta_dtheta,
             "current_best_dx_dy_dtheta": current_best_dx_dy_dtheta,
             "pose_rms": current_best_rms_error,
             "pose_dist_optic_screen": current_best_dist_optic_screen,
-            "better_solution_found": better_solution_found,  # &&&& DELETE-SCAFFOLDING -- DELETE IF NEVER USED (AND THROUGHOUT BELOW)
+            "better_solution_found": better_solution_found,
         }
         loop_record_list.append(subloop_record)
-        # if self.debug.debug_active:  # &&&& DELETE-SCAFFOLDING -- DELETE THIS
         if debug.debug_active:
             lt.info(
                 f'In optimize_camera_pose_preserving_aim_and_distance(), after rot dth_step={np.degrees(dtheta_step)}deg, '
@@ -484,7 +459,6 @@ def search_for_best_camera_rotation_of_dtheta_step(
         else:
             subsubloop_idx += 1
     # Debugging output.
-    # if self.debug.debug_active:  # &&&& DELETE-SCAFFOLDING -- DELETE THIS
     if debug.debug_active:
         # Force output of debugging figure, which requires some recomputation.
         # Don't capture the returned values.
@@ -558,7 +532,6 @@ def find_best_camera_rotation_of_dtheta_step(
             debug=debug,
         )
         # # Keep for detailed testing.
-        # # if self.debug.debug_active:  # &&&& DELETE-SCAFFOLDING -- DELETE THIS
         # if debug.debug_active:
         #     lt.info(
         #         f'In find_best_camera_rotation_of_dtheta_step(), delta_dth={np.degrees(delta_dtheta):.2f}; this_dx_dy_dth={this_dx_dy_dtheta}; this_rms={this_rms_error}pix'
@@ -616,7 +589,6 @@ def find_best_camera_rotation_of_dtheta_step(
             debug=debug,
         )
         # # Keep for detailed testing.
-        # # if self.debug.debug_active:  # &&&& DELETE-SCAFFOLDING -- DELETE THIS
         # if debug.debug_active:
         #     lt.info(
         #         f'In find_best_camera_rotation_of_dtheta_step(), delta_dth={np.degrees(delta_dtheta):.2f}; this_dx_dy_dth={this_dx_dy_dtheta}; this_rms={this_rms_error}pix'

@@ -390,59 +390,6 @@ def output_fit_surface_loop_record_tables(loop_record_list: list[dict], calling_
     lt.info(fit_surface_loop_record_column_headings_separator_6())
 
 
-# GENERAL DEBUGGING PLOT
-
-# # DELETE-SCAFFOLDING -- IS THIS ROUTINE NEVER USED?
-# def plot_debug_plots(debug: SlopeSolverDataDebug, surface: Surface2DAbstract, title: str, idx1: int, idx2: int, az_el_roll_deg: tuple[float, float, float] = None):
-#     # Create figure and axes
-#     if debug.slope_solver_single_plot and isinstance(debug.slope_solver_figures, list):
-#         # Create first figure if needed
-#         fig = plt.figure()
-#         axes = fig.add_subplot(projection="3d")
-#         debug.slope_solver_figures = fig
-#         # Plot facet corners
-#         facet_outline = debug.optic_data.v_facet_corners.data
-#         axes.scatter(*facet_outline, color="k")
-#         # Format
-#         axes.set_title("Slope Solver: " + title)
-#     elif debug.slope_solver_single_plot:
-#         # Get axes for single plot
-#         axes = debug.slope_solver_figures.gca()
-#     else:
-#         # Create a new figure
-#         fig = plt.figure(figsize=(12, 9))
-#         axes = fig.add_subplot(projection="3d", proj_type='ortho')
-#         debug.slope_solver_figures.append(fig)
-#         # Plot facet corners
-#         facet_outline = debug.optic_data.v_facet_corners.data
-#         axes.scatter(
-#             *facet_outline, color="lightgreen", label="Facet Vertices"
-#         )  # &&&& DELETE-SCAFFOLDING -- COLOR WAS "k"
-#         # Plot high-resolution facet corners
-#         facet_outline = debug.optic_data.v_facet_corners_hires.data
-#         axes.scatter(*facet_outline, s=10, color="blue", label="Facet Vertices (High Resolution)")
-#         # Format
-#         axes.set_title(f"Slope Solver ({idx1:d}, {idx2:d}): " + title)
-
-#     # Set view direction, if desired.
-#     if az_el_roll_deg is not None:
-#         azimuth_deg = az_el_roll_deg[0]
-#         elevation_deg = az_el_roll_deg[1]
-#         roll_deg = az_el_roll_deg[2]
-#         axes.view_init(azim=azimuth_deg, elev=elevation_deg, roll=roll_deg)
-
-#     # Plot intersection points
-#     surface.plot_intersection_points(
-#         axes,
-#         debug.slope_solver_point_downsample,
-#         debug.slope_solver_camera_rays_length,
-#         debug.slope_solver_plot_camera_screen_points,
-#     )
-
-#     # Add legend
-#     plt.legend()
-
-
 # INTERSECTION SURFACE, DEFINING VERTICES, CAMERA
 
 
@@ -511,7 +458,6 @@ def figure_intersection_surface_situation(
             view_spec_az_el_roll_deg=view_spec_az_el_roll,
         )
 
-    # # &&&& DELETE-SCAFFOLDING -- TEMPORARY SHUTOFF
     # # Draw views in the optic coordinate system.
     # view_spec_az_el_roll_list = [
     #     (vs.view_spec_3d(), None),

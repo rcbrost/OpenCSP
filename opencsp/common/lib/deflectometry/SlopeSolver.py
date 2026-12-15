@@ -150,16 +150,38 @@ class SlopeSolver:
         vxyz_corners_hires_0 = self.debug.debug_geometry.v_facet_corners_hires
         vxyz_corners_entering_loop = vxyz_corners_hires_0
 
-        # Loops to perform detailed camera pose analysis.
-        refine_camera_pose_loop_index_values = [1, 11]
-        # Maximum number of analysis loops to execute.
-        max_loop_index = 20  # 12  # 7  # 1  # 20
-
         # &&&& DELETE-SCAFFOLDING -- PASS THIS IN
         search_spiral_max_radius = 50
 
         # &&&& DELETE-SCAFFOLDING -- PASS THIS IN
-        # Construct iterative search control parameters.
+        # Construct loop control parameters.
+        # These specify which computation(s) are performed for each step.
+        loop_control_list = [
+            [],  # loop_idx =  0
+            ["align_camera_to_image"],  # loop_idx =  1
+            ["align_to_average_slope"],  # loop_idx =  2
+            ["align_to_average_slope"],  # loop_idx =  3
+            ["align_to_average_slope"],  # loop_idx =  4
+            ["align_to_average_slope"],  # loop_idx =  5
+            ["align_to_average_slope"],  # loop_idx =  6
+            ["align_to_average_slope"],  # loop_idx =  7
+            ["fit_slopes"],  # loop_idx =  8
+            ["fit_slopes"],  # loop_idx =  9
+            ["fit_slopes"],  # loop_idx = 10
+            ["align_camera_to_image"],  # loop_idx = 11
+            ["fit_slopes"],  # loop_idx = 12
+            ["fit_slopes"],  # loop_idx = 13
+            ["fit_slopes"],  # loop_idx = 14
+            ["fit_slopes"],  # loop_idx = 15
+            ["fit_slopes"],  # loop_idx = 16
+            ["fit_slopes"],  # loop_idx = 17
+            ["fit_slopes"],  # loop_idx = 18
+            ["fit_slopes"],  # loop_idx = 19
+            ["fit_slopes"],  # loop_idx = 20
+        ]
+
+        # &&&& DELETE-SCAFFOLDING -- PASS THIS IN
+        # Construct control parameters for subloop iteration to refine lateral camera position.
         search_camera_pose_control_list = [
             {
                 "r": 0.01,  # 0.002 # m
@@ -206,8 +228,7 @@ class SlopeSolver:
             search_camera_pose_control_list,
             u_pixel_pointing_cam,
             search_spiral,
-            refine_camera_pose_loop_index_values,
-            max_loop_index,
+            loop_control_list,
         )
 
     def fit_surface_sf2gen3_loop(
@@ -221,8 +242,7 @@ class SlopeSolver:
         search_camera_pose_control_list: list[dict],
         u_pixel_pointing_cam: Uxyz,
         search_spiral: list[tuple[int, int, float]],
-        refine_camera_pose_loop_index_values: list[int],
-        max_loop_index: int,
+        loop_control_list: list[list],
     ) -> None:
         # Iteratively search for a compatible solution:
         #    Stable inputs:
@@ -270,8 +290,6 @@ class SlopeSolver:
 
         # Main loop.
         while True:
-            # Loop iteration setup.
-            loop_idx += 1
             # Perform loop calculation.
             vxyz_corners_sfc, ori_new = self.fit_surface_sf2gen3_loop_body(
                 original_orientation,
@@ -283,7 +301,7 @@ class SlopeSolver:
                 search_camera_pose_control_list,
                 u_pixel_pointing_cam,
                 search_spiral,
-                refine_camera_pose_loop_index_values,
+                loop_control_list,
                 loop_idx,
                 loop_record_list,
             )
@@ -293,7 +311,9 @@ class SlopeSolver:
                 ssdo.output_fit_surface_loop_record_tables(loop_record_list, 'fit_surface_sf2gen3')
 
             # Check loop termination.
-            if loop_idx >= max_loop_index:
+            # Increment index.
+            loop_idx += 1
+            if loop_idx >= len(loop_control_list):
                 break
             else:
                 # Update loop entry values.
@@ -331,7 +351,7 @@ class SlopeSolver:
         search_camera_pose_control_list: list[dict],
         u_pixel_pointing_cam: Uxyz,
         search_spiral: list[tuple[int, int, float]],
-        refine_camera_pose_loop_index_values: list[int],
+        loop_control_list: list[list],
         loop_idx: int,
         loop_record_list: list[list[dict]],
     ) -> tuple[Vxyz, SpatialOrientation]:
@@ -366,7 +386,7 @@ class SlopeSolver:
 
         # 4. Perform detailed SOFAST pose analysis to refine mirror pose relative to SOFAST screen and camera.
         lt.info(f'In fit_surface_sf2gen3, loop_idx={loop_idx}:')
-        if loop_idx in refine_camera_pose_loop_index_values:
+        if "align_camera_to_image" in loop_control_list[loop_idx]:
             loop_record["loop_action_list"].append("find_best_camera_pose_preserving_aim_and_distance")
             r_cam_optic_new, v_cam_optic_cam_new, camera_view_alignment_rms_error, camera_view_dist_optic_screen = (
                 find_best_camera_pose_preserving_aim_and_distance(
@@ -417,8 +437,7 @@ class SlopeSolver:
             ssdo.reproj_after_snap_snap(vxy_corners_sfc_reproj_snap, vxy_corners_sfc_reproj_new_A, loop_idx, self.debug)
 
         # 4b. Align based on average slope.
-        # # &&&& DELETE-SCAFFOLDING -- THRESHOLDS SET FOR A SPECIFIC MIRROR EXAMPLE
-        if (loop_idx > 1) and (loop_idx <= 7):  # loop_idx = 1 first pass through loop.
+        if "align_to_average_slope" in loop_control_list[loop_idx]:
             loop_record["loop_action_list"].append("align_fit_and_measured_average_slopes")
             # Capture current camera rotation and translation.
             r_cam_optic_new_copy = copy.deepcopy(ori_new.r_cam_optic)
@@ -454,8 +473,7 @@ class SlopeSolver:
 
         # 7. Using surface normals at points, compute regression fit for slope coefficients.
         # 8. Convert fit slope coefficients to new surface COEFFS' = c0', c1x', c2x2', c3y', c4xy', c5y2'.
-        # # &&&& DELETE-SCAFFOLDING -- THRESHOLDS SET FOR A SPECIFIC MIRROR EXAMPLE
-        if (loop_idx > 7) and (loop_idx != 11):
+        if "fit_slopes" in loop_control_list[loop_idx]:
             loop_record["loop_action_list"].append("fit_slopes")
             self.surface.fit_slopes()
         loop_record["surf_coefs"] = self.surface.surf_coefs

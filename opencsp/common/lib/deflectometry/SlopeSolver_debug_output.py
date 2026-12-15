@@ -141,7 +141,8 @@ def fit_surface_loop_record_str_action(loop_record: dict, only_loop_select_actio
     # Pose refinement.
     action_list_str += "   "
     if "find_best_camera_pose_preserving_aim_and_distance" in action_list:
-        action_list_str += "ref_pos              "
+        # action_list_str += "ref_pos              "
+        action_list_str += "abv:align_cam_to_img "
     elif "find_best_camera_translation_of_distance_r" in action_list:
         action_list_str += f"ref_tr(r={(1000*loop_record['r']):4.1f}mm)     "
     elif "find_best_camera_rotation_of_dtheta_step" in action_list:
@@ -152,48 +153,48 @@ def fit_surface_loop_record_str_action(loop_record: dict, only_loop_select_actio
     if not only_loop_select_actions:
         # Orient mirror and camera.
         action_list_str += "   "
-        if "orient_optic_cam" in action_list:
-            action_list_str += "orient"
+        if "update_pose_1" in action_list:
+            action_list_str += "upd_pose_1"
         else:
-            action_list_str += "  -   "
+            action_list_str += "    -     "
     if not only_loop_select_actions:
         # Intersect camera rays with optical surface.
         action_list_str += "   "
-        if "intersect camera rays" in action_list:
-            action_list_str += "int_ray"
+        if "intersect_camera_rays_with_surface_1" in action_list:
+            action_list_str += "int_ray_1"
         else:
-            action_list_str += "   -   "
+            action_list_str += "    -    "
     if not only_loop_select_actions:
         # Calculate slopes.
         action_list_str += "   "
-        if "calculate_slopes" in action_list:
-            action_list_str += "clc_slp"
+        if "calculate_slopes_1" in action_list:
+            action_list_str += "clc_slp_1"
         else:
-            action_list_str += "   -   "
+            action_list_str += "    -    "
     # Align slopes.
     action_list_str += "   "
-    if "align fit and measured average slopes" in action_list:
-        action_list_str += "align_slope"
+    if "align_fit_and_measured_average_slopes" in action_list:
+        action_list_str += "aln_avg_slp"
     else:
         action_list_str += "     -     "
     if not only_loop_select_actions:
         # Orient mirror and camera.
         action_list_str += "   "
-        if "orient_optic_cam_2" in action_list:
-            action_list_str += "orient_2"
+        if "update_pose_2" in action_list:
+            action_list_str += "upd_pose_2"
         else:
-            action_list_str += "   -    "
+            action_list_str += "    -     "
     if not only_loop_select_actions:
         # Intersect camera rays with optical surface, for new camera pose.
         action_list_str += "   "
-        if "intersect camera rays for new pose" in action_list:
+        if "intersect_camera_rays_with_surface_2" in action_list:
             action_list_str += "int_ray_2"
         else:
             action_list_str += "    -    "
     if not only_loop_select_actions:
         # Calculate slopes, after align fit and measured.
         action_list_str += "   "
-        if "calculate_slopes_after_align" in action_list:
+        if "calculate_slopes_2" in action_list:
             action_list_str += "clc_slp_2"
         else:
             action_list_str += "    -    "

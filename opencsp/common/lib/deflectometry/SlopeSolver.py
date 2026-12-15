@@ -356,7 +356,6 @@ class SlopeSolver:
         sfc_pt_reproj_pt_snapped_pt_list = ip.snap_points_to_nearest_edge(
             vxyz_corners_sfc, vxy_corners_sfc_reproj, mask_processed, search_spiral
         )
-        # vxyz_corners_sfc_matched = Vxyz.from_list([a[0] for a in sfc_pt_reproj_pt_snapped_pt_list])
         vxy_corners_sfc_reproj_matched = Vxy.from_list([a[1] for a in sfc_pt_reproj_pt_snapped_pt_list])
         vxy_corners_sfc_reproj_snap = Vxy.from_list([a[2] for a in sfc_pt_reproj_pt_snapped_pt_list])
         # Plot reprojected points over mask image
@@ -405,7 +404,7 @@ class SlopeSolver:
             vxyz_corners_sfc,
             loop_idx,
             loop_record,
-            "orient_optic_cam",
+            "_1",
             "After Align",
         )
         if self.debug.debug_active:
@@ -417,15 +416,14 @@ class SlopeSolver:
             )
             ssdo.reproj_after_snap_snap(vxy_corners_sfc_reproj_snap, vxy_corners_sfc_reproj_new_A, loop_idx, self.debug)
 
-        # &&&& DELETE-SCAFFOLDING -- DOCUMENT NEW APPROACH: ALIGN BASED ON AVERAGE SLOPE.
+        # 4b. Align based on average slope.
         # # &&&& DELETE-SCAFFOLDING -- THRESHOLDS SET FOR A SPECIFIC MIRROR EXAMPLE
         if (loop_idx > 1) and (loop_idx <= 7):  # loop_idx = 1 first pass through loop.
-            loop_record["loop_action_list"].append("align fit and measured average slopes")
+            loop_record["loop_action_list"].append("align_fit_and_measured_average_slopes")
             # Capture current camera rotation and translation.
             r_cam_optic_new_copy = copy.deepcopy(ori_new.r_cam_optic)
             v_cam_optic_cam_new_copy = copy.deepcopy(ori_new.v_cam_optic_cam)
             # Calculate the rotation needed to align the normal vectors
-            # ORIGINAL: WRONG DIRECTION r_align_step = u_avg_fit_normal.align_to(u_avg_measured_normal)  # &&&& DELETE-SCAFFOLDING -- DELETE?
             r_align_step = u_avg_measured_normal.align_to(u_avg_fit_normal)
             loop_record["r_align_step"] = r_align_step
             # Update orientation.
@@ -446,7 +444,7 @@ class SlopeSolver:
                 vxyz_corners_sfc,
                 loop_idx,
                 loop_record,
-                "orient_optic_cam_2",
+                "_2",
                 "After Average Align",
             )
             # We clobber ori_new, since ori_new_2 has new content.
@@ -516,23 +514,11 @@ class SlopeSolver:
         vxyz_corners_sfc: Vxyz,
         loop_idx: int,
         loop_record: list[dict],
-        loop_action_label: str,
+        loop_action_suffix: str,
         context: str,
     ) -> tuple[Uxyz, Uxyz, SpatialOrientation]:
-        # 4b. Update cached values in surface to match new camera POSE'.
-        #     From Surface2DParabolic.set_spatial_data()
-        #         # Downsample and save measurement data
-        #         self.u_active_pixel_pointing_optic = u_active_pixel_pointing_optic[:: self.downsample]
-        #         self.v_screen_points_optic = v_screen_points_optic[:: self.downsample]
-        #         # Save position data
-        #         self.v_optic_cam_optic = v_optic_cam_optic
-        #         self.u_measure_pixel_pointing_optic = u_measure_pixel_pointing_optic
-        #         self.v_align_point_optic = v_align_point_optic
-        #         self.v_optic_screen_optic = v_optic_screen_optic
-        #         Convert pixel pointing directions to optic coordinates
-
         # Ensure that the orientation reflects the current camera pose.
-        loop_record["loop_action_list"].append(loop_action_label)
+        loop_record["loop_action_list"].append("update_pose" + loop_action_suffix)
         ori_new = copy.deepcopy(original_orientation)
         ori_new.orient_optic_cam(r_cam_optic_new, v_cam_optic_cam_new)
         loop_record["r_cam_optic"] = ori_new.r_cam_optic
@@ -563,7 +549,7 @@ class SlopeSolver:
         # Downsample measurement data
         u_active_pixel_pointing_optic_new_downsample = u_active_pixel_pointing_optic_new[:: self.surface.downsample]
         # Project camera pixel rays and intersect with fit surface
-        loop_record["loop_action_list"].append(context.lower() + " intersect rays")
+        loop_record["loop_action_list"].append("intersect_camera_rays_with_surface" + loop_action_suffix)
         self.surface.v_surf_int_pts_optic = self.surface.intersect(
             u_active_pixel_pointing_optic_new_downsample, ori_new.v_optic_cam_optic
         )
@@ -589,7 +575,7 @@ class SlopeSolver:
             )
 
         # 6. Use intersection points and reflection points RF to compute surface normals at INT points.
-        loop_record["loop_action_list"].append(context.lower() + " calculate slopes")
+        loop_record["loop_action_list"].append("calculate_slopes" + loop_action_suffix)
         self.surface.calculate_slopes()
         # Check for invalid points
         num_nans = np.isnan(self.surface.slopes)

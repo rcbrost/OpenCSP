@@ -623,8 +623,8 @@ def find_best_camera_rotation_of_dtheta_step(
 
 
 def find_best_camera_pose_preserving_aim_and_distance(
-    r_cam_optic_entering_loop: Rotation,
-    v_cam_optic_cam_entering_loop: Vxyz,
+    r_cam_optic_in_loop: Rotation,
+    v_cam_optic_cam_in_loop: Vxyz,
     original_orientation: SpatialOrientation,
     vxyz_corners_sfc: Vxyz,
     u_facet_centroid_normal: Uxyz,
@@ -639,8 +639,8 @@ def find_best_camera_pose_preserving_aim_and_distance(
 ):
     optimized_dx_dy_dtheta, camera_view_alignment_rms_error, camera_view_dist_optic_screen = (
         optimize_camera_pose_preserving_aim_and_distance(
-            r_cam_optic_entering_loop,
-            v_cam_optic_cam_entering_loop,
+            r_cam_optic_in_loop,
+            v_cam_optic_cam_in_loop,
             original_orientation,
             vxyz_corners_sfc,
             u_facet_centroid_normal,
@@ -658,8 +658,8 @@ def find_best_camera_pose_preserving_aim_and_distance(
     r_cam_optic_adjusted, v_cam_optic_cam_adjusted, dist_optic_screen_adjusted = (
         adjust_camera_pose_preserving_aim_and_distance(
             optimized_dx_dy_dtheta,
-            r_cam_optic_entering_loop,
-            v_cam_optic_cam_entering_loop,
+            r_cam_optic_in_loop,
+            v_cam_optic_cam_in_loop,
             original_orientation,
             u_facet_centroid_normal,
             v_align_point_optic,

@@ -38,7 +38,6 @@ import opencsp.common.lib.render_control.RenderControlPointSeq as rcps
 import opencsp.common.lib.render_control.RenderControlSofastSetup as rcss
 import opencsp.common.lib.tool.log_tools as lt
 
-
 # def process_singlefacet_geometry(
 #     facet_data: DefinitionFacet,
 #     mask_raw: ndarray,
@@ -2002,7 +2001,7 @@ def process_singlefacet_geometry_sf2gen3(
     # Remove non-active pixels from mask
     # mask_processed = np.logical_and(mask_fitted, mask_clean)# &&&& DELETE-SCAFFOLDING -- ORIGINAL VERSION
     mask_processed = mask_clean
-    data_image_processing_facet.mask_processed = mask_processed  # &&&& DELETE-SCAFFOLDING -- HOW IS THIS USED?
+    data_image_processing_facet.mask_processed = mask_processed
 
     # Plot the four masks for comparison.
     if debug.debug_active:

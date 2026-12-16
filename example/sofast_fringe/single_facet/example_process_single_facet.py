@@ -313,10 +313,70 @@ def process_single_facet(
 
     # Process SOFAST
     # &&&& DELETE-SCAFFOLDING -- BEGIN PASS-THROUGH HACK 2
+
+    # &&&& DELETE-SCAFFOLDING -- FIXUP
+    fit_surface_control_parameters = {
+        # Maximum lateral distance to shift when searching for a camera pose that aligns with observed image.
+        "search_spiral_max_radius": 50,
+        # Commands controlling the main iterative loop searching for the mirror pose relative to the SOFAST apparatus.
+        # These specify which computation(s) are performed for each step.
+        "loop_control_list": [
+            [],  # loop_idx =  0
+            ["align_camera_to_image"],  # loop_idx =  1
+            ["align_to_average_slope"],  # loop_idx =  2
+            ["align_to_average_slope"],  # loop_idx =  3
+            ["align_to_average_slope"],  # loop_idx =  4
+            ["align_to_average_slope"],  # loop_idx =  5
+            ["align_to_average_slope"],  # loop_idx =  6
+            ["align_to_average_slope"],  # loop_idx =  7
+            ["fit_slopes"],  # loop_idx =  8
+            ["fit_slopes"],  # loop_idx =  9
+            ["fit_slopes"],  # loop_idx = 10
+            ["align_camera_to_image"],  # loop_idx = 11
+            ["fit_slopes"],  # loop_idx = 12
+            ["fit_slopes"],  # loop_idx = 13
+            ["fit_slopes"],  # loop_idx = 14
+            ["fit_slopes"],  # loop_idx = 15
+            ["fit_slopes"],  # loop_idx = 16
+            ["fit_slopes"],  # loop_idx = 17
+            ["fit_slopes"],  # loop_idx = 18
+            ["fit_slopes"],  # loop_idx = 19
+            ["fit_slopes"],  # loop_idx = 20
+        ],
+        # Construct control parameters for subloop iteration to refine lateral camera position.
+        "search_camera_pose_control_list": [
+            {
+                "r": 0.01,  # 0.002 # m
+                "beta_step": np.radians(30.0),
+                "dtheta_step": np.radians(1.0),
+                "abs_max_delta_dtheta": np.radians(10.0),
+            },
+            {
+                "r": 0.005,  # 0.002 # m
+                "beta_step": np.radians(30.0),
+                "dtheta_step": np.radians(0.5),
+                "abs_max_delta_dtheta": np.radians(2.5),
+            },
+            {
+                "r": 0.0025,  # 0.002 # m
+                "beta_step": np.radians(30.0),
+                "dtheta_step": np.radians(0.25),
+                "abs_max_delta_dtheta": np.radians(1.25),
+            },
+            {
+                "r": 0.001,  # 0.002 # m
+                "beta_step": np.radians(30.0),
+                "dtheta_step": np.radians(0.1),
+                "abs_max_delta_dtheta": np.radians(0.5),
+            },
+        ],
+    }
+    # &&&& DELETE-SCAFFOLDING -- FIXUP
+
     try:
         # Process
         # # &&&& DELETE-SCAFFOLDING -- GEN 2 VERSION:  sofast.process_optic_singlefacet(facet_data, fit_surface)
-        sofast.process_optic_singlefacet_sf2gen3(facet_data, fit_surface)
+        sofast.process_optic_singlefacet_sf2gen3(facet_data, fit_surface, fit_surface_control_parameters)
         # Get measurement statistics
         config = sfcfg.SofastConfiguration()
         config.load_sofast_object(sofast)

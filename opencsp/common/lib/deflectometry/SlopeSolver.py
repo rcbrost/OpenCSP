@@ -4,6 +4,7 @@ import warnings
 import numpy as np
 from scipy.spatial.transform import Rotation as Rotation
 
+from opencsp.app.sofast.lib.DefinitionFacet import DefinitionFacet
 import opencsp.app.sofast.lib.image_processing as ip
 from opencsp.app.sofast.lib.SpatialOrientation import SpatialOrientation
 from opencsp.common.lib.camera.Camera import Camera
@@ -130,12 +131,10 @@ class SlopeSolver:
 
     def fit_surface_sf2gen3(
         self,
-        original_orientation: SpatialOrientation,
-        mask_processed: np.ndarray,
+        facet_data: DefinitionFacet,
         camera: Camera,
-        r_cam_optic_entering_loop: Rotation,
-        v_cam_optic_cam_entering_loop: Vxyz,
-        vxyz_corners_entering_loop: Vxyz,
+        mask_processed: np.ndarray,
+        orientation_before_fit_surface: SpatialOrientation,
         fit_surface_control_parameters: dict,
     ) -> None:
         """
@@ -154,12 +153,10 @@ class SlopeSolver:
 
         # Call the calculation loop.
         self.fit_surface_sf2gen3_loop(
-            original_orientation,
-            mask_processed,
+            facet_data,
             camera,
-            r_cam_optic_entering_loop,
-            v_cam_optic_cam_entering_loop,
-            vxyz_corners_entering_loop,
+            mask_processed,
+            orientation_before_fit_surface,
             fit_surface_control_parameters,
             u_pixel_pointing_cam,
             search_spiral,
@@ -167,12 +164,10 @@ class SlopeSolver:
 
     def fit_surface_sf2gen3_loop(
         self,
-        original_orientation: SpatialOrientation,
-        mask_processed: np.ndarray,
+        facet_data: DefinitionFacet,
         camera: Camera,
-        r_cam_optic_entering_loop: Rotation,
-        v_cam_optic_cam_entering_loop: Vxyz,
-        vxyz_corners_entering_loop: Vxyz,
+        mask_processed: np.ndarray,
+        orientation_before_fit_surface: SpatialOrientation,
         fit_surface_control_parameters: dict,
         u_pixel_pointing_cam: Uxyz,
         search_spiral: list[tuple[int, int, float]],
@@ -201,8 +196,11 @@ class SlopeSolver:
         # Fetch loop control information.
         loop_control_list = fit_surface_control_parameters["loop_control_list"]
 
-        # Initial values.
+        # Set loop variable initial values.
         loop_idx = 0
+        r_cam_optic_in_loop = orientation_before_fit_surface.r_cam_optic
+        v_cam_optic_cam_in_loop = orientation_before_fit_surface.v_cam_optic_cam
+        vxyz_corners_in_loop = facet_data.v_facet_corners_hires
 
         # Keep track of loop progress.
         loop_record_0 = {
@@ -210,12 +208,12 @@ class SlopeSolver:
             "loop_action_list": ["initial condition"],
             "surf_coefs": self.surface.surf_coefs,
             "slope_coefs": self.surface.slope_coefs,
-            "r_cam_optic": r_cam_optic_entering_loop,
-            "v_cam_optic_cam": v_cam_optic_cam_entering_loop,
+            "r_cam_optic": r_cam_optic_in_loop,
+            "v_cam_optic_cam": v_cam_optic_cam_in_loop,
             "pose_rms": None,
             "pose_dist_optic_screen": None,
-            "vxyz_corners": vxyz_corners_entering_loop,
-            "vxyz_corner_change": (vxyz_corners_entering_loop - vxyz_corners_entering_loop),  # Zero change.
+            "vxyz_corners": vxyz_corners_in_loop,
+            "vxyz_corner_change": (vxyz_corners_in_loop - vxyz_corners_in_loop),  # Zero change.
             "n_intersect": 0,
             "u_avg_fit_normal": Uxyz([0, 0, 1]),
             "u_avg_measured_normal": Uxyz([0, 0, 1]),
@@ -228,12 +226,13 @@ class SlopeSolver:
         while True:
             # Perform loop calculation.
             vxyz_corners_sfc, ori_new = self.fit_surface_sf2gen3_loop_body(
-                original_orientation,
-                mask_processed,
+                facet_data,
                 camera,
-                r_cam_optic_entering_loop,
-                v_cam_optic_cam_entering_loop,
-                vxyz_corners_entering_loop,
+                mask_processed,
+                orientation_before_fit_surface,
+                r_cam_optic_in_loop,
+                v_cam_optic_cam_in_loop,
+                vxyz_corners_in_loop,
                 fit_surface_control_parameters,
                 u_pixel_pointing_cam,
                 search_spiral,
@@ -252,9 +251,9 @@ class SlopeSolver:
                 break
             else:
                 # Update loop entry values.
-                vxyz_corners_entering_loop = vxyz_corners_sfc
-                r_cam_optic_entering_loop = ori_new.r_cam_optic
-                v_cam_optic_cam_entering_loop = ori_new.v_cam_optic_cam
+                vxyz_corners_in_loop = vxyz_corners_sfc
+                r_cam_optic_in_loop = ori_new.r_cam_optic
+                v_cam_optic_cam_in_loop = ori_new.v_cam_optic_cam
 
         # Update intersection points and slopes after final fit_slopes() call.
         # Convert final pixel pointing directions to optic coordinates
@@ -277,12 +276,13 @@ class SlopeSolver:
 
     def fit_surface_sf2gen3_loop_body(
         self,
-        original_orientation: SpatialOrientation,
-        mask_processed: np.ndarray,
+        facet_data: DefinitionFacet,
         camera: Camera,
-        r_cam_optic_entering_loop: Rotation,
-        v_cam_optic_cam_entering_loop: Vxyz,
-        vxyz_corners_entering_loop: Vxyz,
+        mask_processed: np.ndarray,
+        orientation_before_fit_surface: SpatialOrientation,
+        r_cam_optic_in_loop: Rotation,
+        v_cam_optic_cam_in_loop: Vxyz,
+        vxyz_corners_in_loop: Vxyz,
         fit_surface_control_parameters: dict,
         u_pixel_pointing_cam: Uxyz,
         search_spiral: list[tuple[int, int, float]],
@@ -297,18 +297,16 @@ class SlopeSolver:
         loop_record = {"loop_idx": loop_idx, "loop_action_list": []}
 
         # 1. Project facet boundary vertices along z onto surface equation COEFFS ==> 3-d facet vertices V'.
-        z_corners_sfc = sf2.coef_to_points(vxyz_corners_entering_loop, self.surface.surf_coefs, 2)
-        vxyz_corners_sfc = copy.deepcopy(vxyz_corners_entering_loop)
+        z_corners_sfc = sf2.coef_to_points(vxyz_corners_in_loop, self.surface.surf_coefs, 2)
+        vxyz_corners_sfc = copy.deepcopy(vxyz_corners_in_loop)
         vxyz_corners_sfc.data[2, :] = z_corners_sfc
         # Note how far the vertices moved.
-        vxyz_corners_change = vxyz_corners_sfc - vxyz_corners_entering_loop
+        vxyz_corners_change = vxyz_corners_sfc - vxyz_corners_in_loop
         loop_record["vxyz_corners"] = vxyz_corners_sfc
         loop_record["vxyz_corner_change"] = vxyz_corners_change
 
         # 2. Use camera model and current POSE estimate to project 3-d vertices onto image.
-        vxy_corners_sfc_reproj = camera.project(
-            vxyz_corners_sfc, r_cam_optic_entering_loop.inv(), v_cam_optic_cam_entering_loop
-        )
+        vxy_corners_sfc_reproj = camera.project(vxyz_corners_sfc, r_cam_optic_in_loop.inv(), v_cam_optic_cam_in_loop)
 
         # 3. Refine projected image points by snapping onto edges in mask image.
         sfc_pt_reproj_pt_snapped_pt_list = ip.snap_points_to_nearest_edge(
@@ -328,11 +326,11 @@ class SlopeSolver:
             loop_record["loop_action_list"].append("find_best_camera_pose_preserving_aim_and_distance")
             r_cam_optic_new, v_cam_optic_cam_new, camera_view_alignment_rms_error, camera_view_dist_optic_screen = (
                 find_best_camera_pose_preserving_aim_and_distance(
-                    r_cam_optic_entering_loop,
-                    v_cam_optic_cam_entering_loop,
-                    original_orientation,
+                    r_cam_optic_in_loop,
+                    v_cam_optic_cam_in_loop,
+                    orientation_before_fit_surface,
                     vxyz_corners_sfc,
-                    self.debug.debug_geometry.facet_data.u_facet_centroid_normal,
+                    facet_data.u_facet_centroid_normal,
                     self.v_align_point_optic,
                     self.dist_optic_screen,
                     mask_processed,
@@ -350,15 +348,15 @@ class SlopeSolver:
                 f'In fit_surface_sf2gen3, final reproject-to-mask-edges dist_optic_screen={camera_view_dist_optic_screen}.'
             )
         else:
-            r_cam_optic_new = r_cam_optic_entering_loop
-            v_cam_optic_cam_new = v_cam_optic_cam_entering_loop
+            r_cam_optic_new = r_cam_optic_in_loop
+            v_cam_optic_cam_new = v_cam_optic_cam_in_loop
 
         # Update orientation and surface model to reflect new camera pose.
         u_avg_measured_normal, u_avg_fit_normal, ori_new = self.update_to_new_pose(
             r_cam_optic_new,
             v_cam_optic_cam_new,
             u_pixel_pointing_cam,
-            original_orientation,
+            orientation_before_fit_surface,
             vxyz_corners_sfc,
             loop_idx,
             loop_record,
@@ -397,7 +395,7 @@ class SlopeSolver:
                 r_cam_optic_new_2,
                 v_cam_optic_cam_new_2,
                 u_pixel_pointing_cam,
-                original_orientation,
+                orientation_before_fit_surface,
                 vxyz_corners_sfc,
                 loop_idx,
                 loop_record,
@@ -466,7 +464,7 @@ class SlopeSolver:
         r_cam_optic_new: Rotation,
         v_cam_optic_cam_new: Vxyz,
         u_pixel_pointing_cam: Uxyz,
-        original_orientation: SpatialOrientation,
+        orientation_before_fit_surface: SpatialOrientation,
         vxyz_corners_sfc: Vxyz,
         loop_idx: int,
         loop_record: list[dict],
@@ -475,7 +473,7 @@ class SlopeSolver:
     ) -> tuple[Uxyz, Uxyz, SpatialOrientation]:
         # Ensure that the orientation reflects the current camera pose.
         loop_record["loop_action_list"].append("update_pose" + loop_action_suffix)
-        ori_new = copy.deepcopy(original_orientation)
+        ori_new = copy.deepcopy(orientation_before_fit_surface)
         ori_new.orient_optic_cam(r_cam_optic_new, v_cam_optic_cam_new)
         loop_record["r_cam_optic"] = ori_new.r_cam_optic
         loop_record["v_cam_optic_cam"] = ori_new.v_cam_optic_cam

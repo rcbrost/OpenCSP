@@ -634,8 +634,92 @@ class ProcessSofastFringe(ProcessSofastAbstract):
             # Instantiate slope solver
             slope_solver = SlopeSolver(**kwargs)
 
+            # &&&& DELETE-SCAFFOLDING -- PASS IN OR DELETE?
+            # &&&&
+            # # &&&& DELETE-SCAFFOLDING -- PASS THIS IN
+            # mask_processed = self.debug.debug_geometry.mask_processed
+
+            # # &&&& DELETE-SCAFFOLDING -- PASS THIS IN
+            # camera = self.debug.debug_geometry.camera
+
+            # # &&&& DELETE-SCAFFOLDING -- PASS THIS IN
+            # r_cam_optic_entering_loop = self.debug.debug_geometry.r_cam_optic_refine_1
+            # v_cam_optic_cam_entering_loop = self.debug.debug_geometry.v_cam_optic_cam_refine_2
+
+            # # &&&& DELETE-SCAFFOLDING -- PASS THIS IN
+            # # &&&& DELETE-SCAFFOLDING -- WHY DO WE HAVE TWO NAMES FOR THE SAME VARIABLE?  VERIFY REDUNDANT, THEN COMPRESS
+            # vxyz_corners_hires_0 = self.debug.debug_geometry.v_facet_corners_hires
+            # vxyz_corners_entering_loop = vxyz_corners_hires_0
+
+            # &&&& DELETE-SCAFFOLDING -- PASS THIS IN
+            fit_surface_control_parameters = {
+                # Maximum lateral distance to shift when searching for a camera pose that aligns with observed image.
+                "search_spiral_max_radius": 50,
+                # Commands controlling the main iterative loop searching for the mirror pose relative to the SOFAST apparatus.
+                # These specify which computation(s) are performed for each step.
+                "loop_control_list": [
+                    [],  # loop_idx =  0
+                    ["align_camera_to_image"],  # loop_idx =  1
+                    ["align_to_average_slope"],  # loop_idx =  2
+                    ["align_to_average_slope"],  # loop_idx =  3
+                    ["align_to_average_slope"],  # loop_idx =  4
+                    ["align_to_average_slope"],  # loop_idx =  5
+                    ["align_to_average_slope"],  # loop_idx =  6
+                    ["align_to_average_slope"],  # loop_idx =  7
+                    ["fit_slopes"],  # loop_idx =  8
+                    ["fit_slopes"],  # loop_idx =  9
+                    ["fit_slopes"],  # loop_idx = 10
+                    ["align_camera_to_image"],  # loop_idx = 11
+                    ["fit_slopes"],  # loop_idx = 12
+                    ["fit_slopes"],  # loop_idx = 13
+                    ["fit_slopes"],  # loop_idx = 14
+                    ["fit_slopes"],  # loop_idx = 15
+                    ["fit_slopes"],  # loop_idx = 16
+                    ["fit_slopes"],  # loop_idx = 17
+                    ["fit_slopes"],  # loop_idx = 18
+                    ["fit_slopes"],  # loop_idx = 19
+                    ["fit_slopes"],  # loop_idx = 20
+                ],
+                # Construct control parameters for subloop iteration to refine lateral camera position.
+                "search_camera_pose_control_list": [
+                    {
+                        "r": 0.01,  # 0.002 # m
+                        "beta_step": np.radians(30.0),
+                        "dtheta_step": np.radians(1.0),
+                        "abs_max_delta_dtheta": np.radians(10.0),
+                    },
+                    {
+                        "r": 0.005,  # 0.002 # m
+                        "beta_step": np.radians(30.0),
+                        "dtheta_step": np.radians(0.5),
+                        "abs_max_delta_dtheta": np.radians(2.5),
+                    },
+                    {
+                        "r": 0.0025,  # 0.002 # m
+                        "beta_step": np.radians(30.0),
+                        "dtheta_step": np.radians(0.25),
+                        "abs_max_delta_dtheta": np.radians(1.25),
+                    },
+                    {
+                        "r": 0.001,  # 0.002 # m
+                        "beta_step": np.radians(30.0),
+                        "dtheta_step": np.radians(0.1),
+                        "abs_max_delta_dtheta": np.radians(0.5),
+                    },
+                ],
+            }
+            # &&&& DELETE-SCAFFOLDING -- PASS IN OR DELETE?
+
             # Perform surface fitting
-            slope_solver.fit_surface_sf2gen3(self.orientation)
+            slope_solver.fit_surface_sf2gen3(
+                original_orientation=self.orientation,
+                mask_processed=slope_solver.debug.debug_geometry.mask_processed,
+                camera=slope_solver.debug.debug_geometry.camera,
+                r_cam_optic_entering_loop=slope_solver.debug.debug_geometry.r_cam_optic_refine_1,
+                v_cam_optic_cam_entering_loop=slope_solver.debug.debug_geometry.v_cam_optic_cam_refine_2,
+                vxyz_corners_entering_loop=slope_solver.debug.debug_geometry.v_facet_corners_hires,
+                fit_surface_control_parameters=fit_surface_control_parameters,
+            )
 
             # Save slope data
             self.data_calculation_facet.append(slope_solver.get_data())

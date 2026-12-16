@@ -128,94 +128,29 @@ class SlopeSolver:
         self._data.v_surf_points_facet = v_surf_points_facet
         self._data.slopes_facet_xy = slopes_facet_xy
 
-    def fit_surface_sf2gen3(self, original_orientation: SpatialOrientation) -> None:
+    def fit_surface_sf2gen3(
+        self,
+        original_orientation: SpatialOrientation,
+        mask_processed: np.ndarray,
+        camera: Camera,
+        r_cam_optic_entering_loop: Rotation,
+        v_cam_optic_cam_entering_loop: Vxyz,
+        vxyz_corners_entering_loop: Vxyz,
+        fit_surface_control_parameters: dict,
+    ) -> None:
         """
         # &&&& DELETE-SCAFFOLDING -- FIX THIS DOCSTRING
         Performs the initial fine-tuning alignment of the facet, screen, and
         camera. Fits a surface to the calculated slope data.
 
         """
-        # &&&& DELETE-SCAFFOLDING -- PASS THIS IN
-        mask_processed = self.debug.debug_geometry.mask_processed
-
-        # &&&& DELETE-SCAFFOLDING -- PASS THIS IN
-        camera = self.debug.debug_geometry.camera
-
-        # &&&& DELETE-SCAFFOLDING -- PASS THIS IN
-        r_cam_optic_entering_loop = self.debug.debug_geometry.r_cam_optic_refine_1
-        v_cam_optic_cam_entering_loop = self.debug.debug_geometry.v_cam_optic_cam_refine_2
-
-        # &&&& DELETE-SCAFFOLDING -- PASS THIS IN
-        # &&&& DELETE-SCAFFOLDING -- WHY DO WE HAVE TWO NAMES FOR THE SAME VARIABLE?  VERIFY REDUNDANT, THEN COMPRESS
-        vxyz_corners_hires_0 = self.debug.debug_geometry.v_facet_corners_hires
-        vxyz_corners_entering_loop = vxyz_corners_hires_0
-
-        # &&&& DELETE-SCAFFOLDING -- PASS THIS IN
-        search_spiral_max_radius = 50
-
-        # &&&& DELETE-SCAFFOLDING -- PASS THIS IN
-        # Construct loop control parameters.
-        # These specify which computation(s) are performed for each step.
-        loop_control_list = [
-            [],  # loop_idx =  0
-            ["align_camera_to_image"],  # loop_idx =  1
-            ["align_to_average_slope"],  # loop_idx =  2
-            ["align_to_average_slope"],  # loop_idx =  3
-            ["align_to_average_slope"],  # loop_idx =  4
-            ["align_to_average_slope"],  # loop_idx =  5
-            ["align_to_average_slope"],  # loop_idx =  6
-            ["align_to_average_slope"],  # loop_idx =  7
-            ["fit_slopes"],  # loop_idx =  8
-            ["fit_slopes"],  # loop_idx =  9
-            ["fit_slopes"],  # loop_idx = 10
-            ["align_camera_to_image"],  # loop_idx = 11
-            ["fit_slopes"],  # loop_idx = 12
-            ["fit_slopes"],  # loop_idx = 13
-            ["fit_slopes"],  # loop_idx = 14
-            ["fit_slopes"],  # loop_idx = 15
-            ["fit_slopes"],  # loop_idx = 16
-            ["fit_slopes"],  # loop_idx = 17
-            ["fit_slopes"],  # loop_idx = 18
-            ["fit_slopes"],  # loop_idx = 19
-            ["fit_slopes"],  # loop_idx = 20
-        ]
-
-        # &&&& DELETE-SCAFFOLDING -- PASS THIS IN
-        # Construct control parameters for subloop iteration to refine lateral camera position.
-        search_camera_pose_control_list = [
-            {
-                "r": 0.01,  # 0.002 # m
-                "beta_step": np.radians(30.0),
-                "dtheta_step": np.radians(1.0),
-                "abs_max_delta_dtheta": np.radians(10.0),
-            },
-            {
-                "r": 0.005,  # 0.002 # m
-                "beta_step": np.radians(30.0),
-                "dtheta_step": np.radians(0.5),
-                "abs_max_delta_dtheta": np.radians(2.5),
-            },
-            {
-                "r": 0.0025,  # 0.002 # m
-                "beta_step": np.radians(30.0),
-                "dtheta_step": np.radians(0.25),
-                "abs_max_delta_dtheta": np.radians(1.25),
-            },
-            {
-                "r": 0.001,  # 0.002 # m
-                "beta_step": np.radians(30.0),
-                "dtheta_step": np.radians(0.1),
-                "abs_max_delta_dtheta": np.radians(0.5),
-            },
-        ]
-
+        # Prepare variables used in loop.
         # Calculate pixel pointing directions (camera coordinates)
         u_pixel_pointing_cam = ip.calculate_active_pixels_vectors(mask_processed, camera)
-
         # Construct search spiral for snapping boundary points to nearest edge.
-        search_spiral = ip.construct_search_spiral(max_radius=search_spiral_max_radius)
-        # &&&& DELETE-SCAFFOLDING -- TEMPORARY
-        print('In fit_surface_sf2gen3(), spiral complete.  Spiral length=', len(search_spiral))
+        search_spiral = ip.construct_search_spiral(
+            max_radius=fit_surface_control_parameters["search_spiral_max_radius"]
+        )
 
         # Call the calculation loop.
         self.fit_surface_sf2gen3_loop(
@@ -225,10 +160,9 @@ class SlopeSolver:
             r_cam_optic_entering_loop,
             v_cam_optic_cam_entering_loop,
             vxyz_corners_entering_loop,
-            search_camera_pose_control_list,
+            fit_surface_control_parameters,
             u_pixel_pointing_cam,
             search_spiral,
-            loop_control_list,
         )
 
     def fit_surface_sf2gen3_loop(
@@ -239,10 +173,9 @@ class SlopeSolver:
         r_cam_optic_entering_loop: Rotation,
         v_cam_optic_cam_entering_loop: Vxyz,
         vxyz_corners_entering_loop: Vxyz,
-        search_camera_pose_control_list: list[dict],
+        fit_surface_control_parameters: dict,
         u_pixel_pointing_cam: Uxyz,
         search_spiral: list[tuple[int, int, float]],
-        loop_control_list: list[list],
     ) -> None:
         # Iteratively search for a compatible solution:
         #    Stable inputs:
@@ -264,6 +197,9 @@ class SlopeSolver:
         #        7. Using surface normals at points, compute regression fit for slope coefficients.
         #        8. Convert fit slope coefficients to new surface COEFFS' = c0', c1x', c2x2', c3y', c4xy', c5y2'.
         #    Until new COEFFS' agree with original COEFFS, up to a tolerance.
+
+        # Fetch loop control information.
+        loop_control_list = fit_surface_control_parameters["loop_control_list"]
 
         # Initial values.
         loop_idx = 0
@@ -298,10 +234,9 @@ class SlopeSolver:
                 r_cam_optic_entering_loop,
                 v_cam_optic_cam_entering_loop,
                 vxyz_corners_entering_loop,
-                search_camera_pose_control_list,
+                fit_surface_control_parameters,
                 u_pixel_pointing_cam,
                 search_spiral,
-                loop_control_list,
                 loop_idx,
                 loop_record_list,
             )
@@ -348,13 +283,16 @@ class SlopeSolver:
         r_cam_optic_entering_loop: Rotation,
         v_cam_optic_cam_entering_loop: Vxyz,
         vxyz_corners_entering_loop: Vxyz,
-        search_camera_pose_control_list: list[dict],
+        fit_surface_control_parameters: dict,
         u_pixel_pointing_cam: Uxyz,
         search_spiral: list[tuple[int, int, float]],
-        loop_control_list: list[list],
         loop_idx: int,
         loop_record_list: list[list[dict]],
     ) -> tuple[Vxyz, SpatialOrientation]:
+        # Fetch loop control information.
+        loop_control_list = fit_surface_control_parameters["loop_control_list"]
+        search_camera_pose_control_list = fit_surface_control_parameters["search_camera_pose_control_list"]
+
         # Prepare a record to store information about this pass through the loop.
         loop_record = {"loop_idx": loop_idx, "loop_action_list": []}
 

@@ -48,6 +48,7 @@ import opencsp.app.sofast.lib.SofastConfiguration as sfcfg
 import opencsp.app.sofast.lib.sofast_debug_figure_support as sdfs
 from opencsp.app.sofast.lib.SpatialOrientation import SpatialOrientation
 from opencsp.common.lib.camera.Camera import Camera
+import opencsp.common.lib.deflectometry.SlopeSolver_debug_output as ssdo
 import opencsp.common.lib.csp.embedding_mirror_surface as ems
 from opencsp.common.lib.csp.LightSourceSun import LightSourceSun
 from opencsp.common.lib.csp.MirrorParametric import MirrorParametric, SYMMETRIC_PARABOLOID, ASTIGMATIC_PARABOLOID, PLANO
@@ -212,7 +213,7 @@ def process_single_facet(
     sofast_view_elev_deg = 49.84  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
     sofast_view_roll_deg = 74  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
     pause_to_set_view_direction = False  # &&&& DELETE-SCAFFOLDING -- INPUT FROM COMMAND-LINE ARGUMENTS
-    draw_exaggerated_z_views = True  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
+    draw_exaggerated_z_views = False  # True  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
     exaggerated_zlim = 0.02  # None  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
     # &&&& DELETE-SCAFFOLDING -- END SURFACE NORMAL NEEDLE STUDY
 
@@ -281,6 +282,8 @@ def process_single_facet(
         sofast.params.debug_geometry.draw_sofast_setup_embedding_mirror = False  # Used only for diagnostic rendering.
         sofast.params.debug_geometry.draw_sofast_setup_mirror_projection = False  # Used only for diagnostic rendering.
         sofast.params.debug_slope_solver.debug_active = True  # False  # True  # &&&& DELETE-SCAFFOLDING -- TEMPORARY
+        # Values are DEBUG_PLOT_SUM, DEBUG_PLOT_KEY, DEBUG_PLOT_MAIN, and DEBUG_PLOT_ALL.
+        sofast.params.debug_slope_solver.debug_level = ssdo.DEBUG_PLOT_MAIN  # ALL MAIN  # &&&& DELETE-SCAFFOLDING
         sofast.params.debug_slope_solver.save_dir = dir_save_cur
         sofast.params.debug_slope_solver.figure_idx = 100
         sofast.params.debug_slope_solver.figure_idx = 100

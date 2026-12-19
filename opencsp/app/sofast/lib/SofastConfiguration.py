@@ -41,6 +41,8 @@ class SofastConfiguration:
         self.data_sofast_object: ProcessSofastFringe | ProcessSofastFixed = None
         self._is_fringe = None
         self._is_fixed = None
+        self.mirror = None  # Enables drawing SOFAST setups without a mirror.
+        self.facet_data = None  # Enables drawing SOFAST setups without a mirror.
 
     def load_sofast_object(self, process_sofast: ProcessSofastFringe | ProcessSofastFixed):
         """Loads ProcessSofast object (Fixed or Fringe) for further analysis
@@ -177,13 +179,9 @@ class SofastConfiguration:
             camera=self.data_sofast_object.camera,
             display=display_local,
             dot_locations=dot_locations_local,
-            mirror=mirror,
-            facet_data=facet_data,
-            orientation=self.data_sofast_object.orientation,
-            sofast_setup_style=rcss.RenderControlSofastSetup(),
-            axis_length=axis_length,
-            v_screen_object_screen=v_screen_object_screen,
-            r_object_screen=r_object_screen,
+            mirror=self.mirror,
+            facet_data=self.facet_data,
+            sofast_setup_style=rcssp.RenderControlSofastSetup(),
         )
 
     def _check_sofast_object_loaded(self) -> bool:
@@ -203,8 +201,8 @@ def draw_sofast_setup(
     camera: Camera,
     display: Display,
     dot_locations: DotLocationsFixedPattern | None,
-    mirror: MirrorParametric,
-    facet_data: DefinitionFacet,
+    mirror: MirrorParametric | None = None,
+    facet_data: DefinitionFacet | None = None,
     # Extent
     world_box: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] = ((-1, 1), (-1, 1), (0, 0.125)),
     # Locations
@@ -245,9 +243,9 @@ def draw_sofast_setup(
         coordinates and 3-d coordinates.
     dot_locations: DotLocationsFixedPattern | None
         For SOFAST Fixed setups, this is the pattern of dots on the screen.
-    mirror: MirrorParametric
+    mirror: MirrorParametric | None
         Model of nominal mirror to be measured in the setup.
-    facet_data: DefinitionFacet
+    facet_data: DefinitionFacet | None
         Additional mirror information, including centroid, normal at centroid, and vertex list.
     world_box : tuple[tuple[float, float], tuple[float, float], tuple[float, float]], optional
         Box boundary to draw.
@@ -319,7 +317,7 @@ def draw_sofast_setup(
         transformed_camera_origin = None
 
     # Draw mirror.
-    if sofast_setup_style.draw_mirror:
+    if sofast_setup_style.draw_mirror and (mirror is not None):
         transformed_mirror_origin = draw_mirror(
             view,
             mirror,

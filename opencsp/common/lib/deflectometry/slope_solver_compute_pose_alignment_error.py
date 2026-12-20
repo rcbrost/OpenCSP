@@ -4,7 +4,7 @@ from scipy.spatial.transform import Rotation
 import opencsp.app.sofast.lib.image_processing as ip
 import opencsp.app.sofast.lib.spatial_processing as sp
 from opencsp.app.sofast.lib.SpatialOrientation import SpatialOrientation
-import opencsp.common.lib.deflectometry.SlopeSolver_debug_output as ssdo
+import opencsp.common.lib.deflectometry.SlopeSolver_diagnostic_output as ssdo
 from opencsp.common.lib.deflectometry.SlopeSolverDataDebug import SlopeSolverDataDebug
 from opencsp.common.lib.geometry.Uxyz import Uxyz
 from opencsp.common.lib.geometry.Vxy import Vxy

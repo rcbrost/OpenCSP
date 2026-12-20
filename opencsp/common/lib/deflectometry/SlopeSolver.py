@@ -8,7 +8,7 @@ from opencsp.app.sofast.lib.DefinitionFacet import DefinitionFacet
 import opencsp.app.sofast.lib.image_processing as ip
 from opencsp.app.sofast.lib.SpatialOrientation import SpatialOrientation
 from opencsp.common.lib.camera.Camera import Camera
-import opencsp.common.lib.deflectometry.SlopeSolver_debug_output as ssdo
+import opencsp.common.lib.deflectometry.SlopeSolver_diagnostic_output as ssdo
 from opencsp.common.lib.deflectometry.slope_solver_find_best_camera_pose import (
     find_best_camera_pose_preserving_aim_and_distance,
 )
@@ -315,7 +315,7 @@ class SlopeSolver:
         vxy_corners_sfc_reproj_matched = Vxy.from_list([a[1] for a in sfc_pt_reproj_pt_snapped_pt_list])
         vxy_corners_sfc_reproj_snap = Vxy.from_list([a[2] for a in sfc_pt_reproj_pt_snapped_pt_list])
         # Plot reprojected points over mask image
-        if self.debug.debug_active and (self.debug.debug_level >= ssdo.DEBUG_PLOT_ALL):
+        if self.debug.debug_active and (self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL):
             ssdo.reproj_snap_2(
                 vxy_corners_sfc_reproj_matched, vxy_corners_sfc_reproj_snap, loop_idx=loop_idx, debug=self.debug
             )
@@ -370,7 +370,7 @@ class SlopeSolver:
             vxy_corners_sfc_reproj_new_A = camera.project(
                 vxyz_corners_sfc, ori_new.r_cam_optic.inv(), ori_new.v_cam_optic_cam
             )
-            if self.debug.debug_level >= ssdo.DEBUG_PLOT_ALL:
+            if self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
                 ssdo.reproj_after_snap_snap(
                     vxy_corners_sfc_reproj_snap, vxy_corners_sfc_reproj_new_A, loop_idx, self.debug
                 )
@@ -434,7 +434,7 @@ class SlopeSolver:
         if self.debug.debug_active:
             loop_record["loop_action_list"].append("project updated facet corners to image")
             # Plot reprojected points over mask image
-            if self.debug.debug_level >= ssdo.DEBUG_PLOT_MAIN:
+            if self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN:
                 ssdo.reproj_after_fit(
                     vxy_corners_sfc_reproj_snap,
                     vxy_corners_sfc_reproj_new_A,
@@ -443,7 +443,7 @@ class SlopeSolver:
                     loop_idx,
                     self.debug,
                 )
-            if self.debug.debug_level >= ssdo.DEBUG_PLOT_ALL:
+            if self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
                 ssdo.figure_intersection_surface_situation(
                     "After Slope Fit",
                     vxyz_corners_sfc,
@@ -520,7 +520,7 @@ class SlopeSolver:
             )
 
         # Plot debug plot, before calculating slopes.
-        if self.debug.debug_active and (self.debug.debug_level >= ssdo.DEBUG_PLOT_ALL):
+        if self.debug.debug_active and (self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL):
             ssdo.figure_intersection_surface_situation(
                 context.lower() + ", Intersect Rays",
                 vxyz_corners_sfc,
@@ -543,7 +543,7 @@ class SlopeSolver:
             )
 
         # Plot debug plot, after calculating slopes.
-        if self.debug.debug_active and (self.debug.debug_level >= ssdo.DEBUG_PLOT_MAIN):
+        if self.debug.debug_active and (self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN):
             ssdo.figure_intersection_surface_situation(
                 context.lower() + ", Intersect, Calculate Slopes",
                 vxyz_corners_sfc,

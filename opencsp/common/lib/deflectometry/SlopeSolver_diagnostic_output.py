@@ -27,94 +27,8 @@ import opencsp.common.lib.tool.log_tools as lt
 # SOLVER LOOP PROGRESS SUMMARY
 
 
-def fit_surface_loop_record_column_headings() -> str:
-    #       22.22.22  7777777 7777777 7777777 7777777 7777777 7777777   999999999    999999999   7777777 7777777 7777777 7777777 7777777 7777777 7777777
-    return "idx          c0     c1x     c2x2    c3y    c4xy    c5y2    Dcorner_min  Dcorner_max    rcx     rcy     rcz     tcx     tcy     tcz     |tc|    n_int"
-
-
-def fit_surface_loop_record_column_headings_units() -> str:
-    #      "idx          c0     c1x     c2x2    c3y    c4xy    c5y2    Dcorner_min  Dcorner_max    rcx     rcy     rcz     tcx     tcy     tcz     |tc|    n_int"
-    return " -           (m)     -      (1/m)    -     (1/m)   (1/m)       (m)          (m)         (Rodriguez vector)     (m)     (m)     (m)     (m)       -"
-
-
-def fit_surface_loop_record_column_headings_separator() -> str:
-    #      "idx          c0     c1x     c2x2    c3y    c4xy    c5y2    Dcorner_min  Dcorner_max    rcx     rcy     rcz     tcx     tcy     tcz     |tc|    n_int"
-    return "----------------------------------------------------------------------------------------------------------------------------------------------------"
-
-
-def fit_surface_loop_record_str(loop_record: dict) -> str:
-    idx_str = f"{loop_record['loop_idx']:2d}"
-    # Surface coefficients
-    c0_str = f"{loop_record['surf_coefs'][0]:7.4f}"
-    c1x_str = f"{loop_record['surf_coefs'][1]:7.4f}"
-    c2x2_str = f"{loop_record['surf_coefs'][2]:7.4f}"
-    c3y_str = f"{loop_record['surf_coefs'][3]:7.4f}"
-    c4xy_str = f"{loop_record['surf_coefs'][4]:7.4f}"
-    c5y2_str = f"{loop_record['surf_coefs'][5]:7.4f}"
-    # Change in corners
-    vxyz_corner_change = loop_record['vxyz_corner_change']
-    change_min = vxyz_corner_change.data[2, :].min()
-    change_max = vxyz_corner_change.data[2, :].max()
-    Dcorner_min_str = f"{change_min:9.6f}"
-    Dcorner_max_str = f"{change_max:9.6f}"
-    # Camera pose
-    rcx_str = f"{loop_record['r_cam_optic'].as_rotvec()[0]:7.4f}"
-    rcy_str = f"{loop_record['r_cam_optic'].as_rotvec()[1]:7.4f}"
-    rcz_str = f"{loop_record['r_cam_optic'].as_rotvec()[2]:7.4f}"
-    tcx = loop_record['v_cam_optic_cam'].x[0]
-    tcy = loop_record['v_cam_optic_cam'].y[0]
-    tcz = loop_record['v_cam_optic_cam'].z[0]
-    tcx_str = f"{tcx:7.4f}"
-    tcy_str = f"{tcy:7.4f}"
-    tcz_str = f"{tcz:7.4f}"
-    norm_tc = np.sqrt((tcx * tcx) + (tcy * tcy) + (tcz * tcz))
-    tcy_str = f"{loop_record['v_cam_optic_cam'].y[0]:7.4f}"
-    tcz_str = f"{loop_record['v_cam_optic_cam'].z[0]:7.4f}"
-    # Camera-to-mirror distance
-    norm_tc_str = f"{norm_tc:7.4f}"
-    # Number of intersection points
-    n_int_str = f"{loop_record['n_intersect']:7d}"
-    return f"{idx_str}  {c0_str} {c1x_str} {c2x2_str} {c3y_str} {c4xy_str} {c5y2_str}   {Dcorner_min_str}    {Dcorner_max_str}   {rcx_str} {rcy_str} {rcz_str} WHAT?? {tcx_str} {tcy_str} {tcz_str} {norm_tc_str}  {n_int_str}"
-
-
-# SOLVER LOOP PROGRESS SUMMARY 2
-
-
-def fit_surface_loop_record_column_headings_2() -> str:
-    #        0.00.00   [  0.000000,   0.000000,   1.000000]     [  0.000000,   0.000000,   1.000000]     [  0.000000,   0.000000,   1.000000]
-    #        2.00.00   [  0.611923,  -0.185481,   0.768861]     [  0.603300,  -0.215173,   0.767939]     [ -0.008624,  -0.029692,  -0.000922]     [-6.78254892  0.94170392  5.70583218]
-    return "idx                       avg_fit                                avg_measured                      avg_fit_minus_measured                        r_align_step_str"
-
-
-def fit_surface_loop_record_column_headings_units_2() -> str:
-    #      "idx                       avg_fit                                avg_measured                      avg_fit_minus_measured                        r_align_step_str"
-    return " -                          (m)                                       (m)                                    (m)                                  (deg rx,ry,rz)"
-
-
-def fit_surface_loop_record_column_headings_separator_2() -> str:
-    #      "idx                       avg_fit                                avg_measured                      avg_fit_minus_measured                        r_align_step_str"
-    return "---------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
-
-
-def fit_surface_loop_record_str_2(loop_record: dict) -> str:
-    idx_str = f"{loop_record['loop_idx']:2d}"
-    # Average surface normals
-    avg_fit_str = loop_record["u_avg_fit_normal"].to_str()
-    avg_meas_str = loop_record["u_avg_measured_normal"].to_str()
-    avg_meas_minus_fit_str = loop_record["u_avg_measured_minus_fit"].to_str()
-    if loop_record["r_align_step"] is None:
-        #                   [-6.78254892  0.94170392  5.70583218]
-        r_align_step_str = "                  -                  "
-    else:
-        r_align_step_str = loop_record["r_align_step"].as_euler('XYZ', degrees=True)
-    return f"{idx_str}   {avg_fit_str}     {avg_meas_str}     {avg_meas_minus_fit_str}     {r_align_step_str}"
-
-
-# SOLVER LOOP PROGRESS SUMMARY - ACTIONS
-
-
 def fit_surface_loop_record_column_headings_action() -> str:
-    return "idx        actions"
+    return "idx         actions"
 
 
 def fit_surface_loop_record_column_headings_separator_action() -> str:
@@ -139,6 +53,11 @@ def fit_surface_loop_record_str_action(loop_record: dict, only_loop_select_actio
         action_list_str += f".{loop_record['subsubloop_idx']:02d}"
     else:
         action_list_str += "   "
+    # Mark key loop iterations.
+    if loop_record["is_key"]:
+        action_list_str += 'k'
+    else:
+        action_list_str += ' '
     # Pose refinement.
     action_list_str += "   "
     if "find_best_camera_pose_preserving_aim_and_distance" in action_list:
@@ -227,12 +146,12 @@ def fit_surface_loop_record_str_action(loop_record: dict, only_loop_select_actio
 
 
 def fit_surface_loop_record_column_headings_5() -> str:
-    return "idx        actions                                           best_dx_dy    best_dth  image_rms         avg_fit_minus_measured             r_align_step_str          D_corner"
+    return "idx         actions                                           best_dx_dy    best_dth  image_rms         avg_fit_minus_measured             r_align_step_str          D_corner"
 
 
 def fit_surface_loop_record_column_headings_units_5() -> str:
-    #      "idx        actions                                           best_dx_dy    best_dth  image_rms         avg_fit_minus_measured             r_align_step_str          D_corner"
-    return " -            -                                                 (mm)        (mrad)     (pix)                    (m)                        (deg rx,ry,rz)              (m)"
+    #      "idx         actions                                           best_dx_dy    best_dth  image_rms         avg_fit_minus_measured             r_align_step_str          D_corner"
+    return " -             -                                                 (mm)        (mrad)     (pix)                    (m)                        (deg rx,ry,rz)              (m)"
 
 
 def fit_surface_loop_record_column_headings_separator_5() -> str:

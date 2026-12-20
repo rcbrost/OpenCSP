@@ -207,7 +207,6 @@ def process_single_facet(
     # &&&& DELETE-SCAFFOLDING -- ADD EXAGGERATED Z
 
     # &&&& DELETE-SCAFFOLDING -- BEGIN SURFACE NORMAL NEEDLE STUDY
-    draw_reference_mirror_overview = True  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
     needle_length = 0.5  # 0.1  # 0.5  # m  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
     sofast_view_azim_deg = -21.40  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
     sofast_view_elev_deg = 49.84  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
@@ -219,22 +218,6 @@ def process_single_facet(
 
     # Initialize debug figure counter.
     debug_figure_idx = 0
-
-    # Draw reference mirror, to enable review of what is requested.
-    if draw_reference_mirror_overview:
-        debug_figure_idx = draw_and_save_views_of_reference_mirror(
-            mirror_reference=mirror_reference,
-            facet_data=facet_data,
-            needle_length=needle_length,
-            sofast_view_azim_deg=sofast_view_azim_deg,
-            sofast_view_elev_deg=sofast_view_elev_deg,
-            sofast_view_roll_deg=sofast_view_roll_deg,
-            pause_to_set_view_direction=pause_to_set_view_direction,
-            draw_exaggerated_z_views=draw_exaggerated_z_views,
-            exaggerated_zlim=exaggerated_zlim,
-            dir_save_cur=dir_save_cur,
-            debug_figure_idx=debug_figure_idx,
-        )
 
     # Calibrate fringes - (aka sinosoidal image)
     measurement.calibrate_fringe_images(calibration)
@@ -269,7 +252,7 @@ def process_single_facet(
         # &&&& DELETE-SCAFFOLDING -- SEE OTHER FIELDS GETTING SET IN process_singlefacet_geometry() -- FIXUP AND SIMPLIFY
         sofast.params.debug_geometry.debug_active = True  # False  # True  # &&&& DELETE-SCAFFOLDING -- TEMPORARY
         # Values are DIAGNOSTIC_NONE, DIAGNOSTIC_SUM, DIAGNOSTIC_KEY, DIAGNOSTIC_MAIN, and DIAGNOSTIC_ALL.
-        sofast.params.debug_geometry.diagnostic_level = ssdo.DIAGNOSTIC_MAIN  # ALL MAIN  # &&&& DELETE-SCAFFOLDING
+        sofast.params.debug_geometry.diagnostic_level = ssdo.DIAGNOSTIC_ALL  # NONE SUM KEY MAIN ALL
         sofast.params.debug_geometry.save_dir = dir_save_cur
         sofast.params.debug_geometry.figure_idx = debug_figure_idx
         sofast.params.debug_geometry.world_box = world_box  # Used only for diagnostic rendering.
@@ -294,8 +277,24 @@ def process_single_facet(
         )  # Used only for diagnostic rendering.
     # &&&& DELETE-SCAFFOLDING -- END PASS-THROUGH HACK 1
 
+    # Draw reference mirror, to enable review of what is requested.
+    if sofast.params.debug_geometry.diagnostic_level >= ssdo.DIAGNOSTIC_SUM:
+        debug_figure_idx = draw_and_save_views_of_reference_mirror(
+            mirror_reference=mirror_reference,
+            facet_data=facet_data,
+            needle_length=needle_length,
+            sofast_view_azim_deg=sofast_view_azim_deg,
+            sofast_view_elev_deg=sofast_view_elev_deg,
+            sofast_view_roll_deg=sofast_view_roll_deg,
+            pause_to_set_view_direction=pause_to_set_view_direction,
+            draw_exaggerated_z_views=draw_exaggerated_z_views,
+            exaggerated_zlim=exaggerated_zlim,
+            dir_save_cur=dir_save_cur,
+            debug_figure_idx=debug_figure_idx,
+        )
+
     # Draw SOFAST setup, wthout a mirror.
-    if sofast.params.debug_geometry.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    if sofast.params.debug_geometry.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN:
         # 3-d
         figure_title = "SOFAST Setup, Without Mirror, Before Process"
         fig_rec = sdfs.start_debug_3d_figure(figure_title, view_spec=vs.view_spec_3d())
@@ -325,18 +324,18 @@ def process_single_facet(
         # Commands controlling the main iterative loop searching for the mirror pose relative to the SOFAST apparatus.
         # These specify which computation(s) are performed for each step.
         "loop_control_list": [
-            [],  # loop_idx =  0
-            ["align_camera_to_image"],  # loop_idx =  1
+            ["key"],  # loop_idx =  0
+            ["align_camera_to_image", "key"],  # loop_idx =  1
             ["align_to_average_slope"],  # loop_idx =  2
             ["align_to_average_slope"],  # loop_idx =  3
             ["align_to_average_slope"],  # loop_idx =  4
             ["align_to_average_slope"],  # loop_idx =  5
             ["align_to_average_slope"],  # loop_idx =  6
-            ["align_to_average_slope"],  # loop_idx =  7
+            ["align_to_average_slope", "key"],  # loop_idx =  7
             ["fit_slopes"],  # loop_idx =  8
             ["fit_slopes"],  # loop_idx =  9
-            ["fit_slopes"],  # loop_idx = 10
-            ["align_camera_to_image"],  # loop_idx = 11
+            ["fit_slopes", "key"],  # loop_idx = 10
+            ["align_camera_to_image", "key"],  # loop_idx = 11
             ["fit_slopes"],  # loop_idx = 12
             ["fit_slopes"],  # loop_idx = 13
             ["fit_slopes"],  # loop_idx = 14
@@ -345,7 +344,7 @@ def process_single_facet(
             ["fit_slopes"],  # loop_idx = 17
             ["fit_slopes"],  # loop_idx = 18
             ["fit_slopes"],  # loop_idx = 19
-            ["fit_slopes"],  # loop_idx = 20
+            ["fit_slopes", "key"],  # loop_idx = 20
         ],
         # Construct control parameters for subloop iteration to refine lateral camera position.
         "search_camera_pose_control_list": [
@@ -472,7 +471,6 @@ def draw_and_save_views_of_reference_mirror(
     fig_control = rcfg.RenderControlFigure(tile=False)
     mirror_style = rcm.RenderControlMirror()
     embedding_style = rcme.RenderControlMirrorEmbedded(margin=0.01, round_to=0.25)
-    debug_figure_idx = 0
 
     # Standard views: 3d, xy, xz, yz
     view_spec_list = [vs.view_spec_3d(), vs.view_spec_xy(), vs.view_spec_xz(), vs.view_spec_yz()]

@@ -205,6 +205,7 @@ class SlopeSolver:
         # Keep track of loop progress.
         loop_record_0 = {
             "loop_idx": loop_idx,
+            "is_key": ("key" in loop_control_list[loop_idx]),
             "loop_action_list": ["initial condition"],
             "surf_coefs": self.surface.surf_coefs,
             "slope_coefs": self.surface.slope_coefs,
@@ -241,7 +242,11 @@ class SlopeSolver:
             )
 
             # Summarize loop progress.
-            if self.debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+            if (
+                (self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN)
+                or ((self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_KEY) and ("key" in loop_control_list[loop_idx]))
+                or ((self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_SUM) and (loop_idx >= (len(loop_control_list) - 1)))
+            ):
                 ssdo.output_fit_surface_loop_record_tables(loop_record_list, 'fit_surface_sf2gen3')
 
             # Check loop termination.
@@ -289,12 +294,15 @@ class SlopeSolver:
         loop_idx: int,
         loop_record_list: list[list[dict]],
     ) -> tuple[Vxyz, SpatialOrientation]:
+        # Report loop status.
+        lt.info(f'fit_surface_sf2gen3_loop_body(), loop_idx={loop_idx}...')
+
         # Fetch loop control information.
         loop_control_list = fit_surface_control_parameters["loop_control_list"]
         search_camera_pose_control_list = fit_surface_control_parameters["search_camera_pose_control_list"]
 
         # Prepare a record to store information about this pass through the loop.
-        loop_record = {"loop_idx": loop_idx, "loop_action_list": []}
+        loop_record = {"loop_idx": loop_idx, "is_key": ("key" in loop_control_list[loop_idx]), "loop_action_list": []}
 
         # 1. Project facet boundary vertices along z onto surface equation COEFFS ==> 3-d facet vertices V'.
         z_corners_sfc = sf2.coef_to_points(vxyz_corners_in_loop, self.surface.surf_coefs, 2)
@@ -321,7 +329,6 @@ class SlopeSolver:
             )
 
         # 4. Perform detailed SOFAST pose analysis to refine mirror pose relative to SOFAST screen and camera.
-        lt.info(f'In fit_surface_sf2gen3, loop_idx={loop_idx}:')
         if "align_camera_to_image" in loop_control_list[loop_idx]:
             loop_record["loop_action_list"].append("find_best_camera_pose_preserving_aim_and_distance")
             r_cam_optic_new, v_cam_optic_cam_new, camera_view_alignment_rms_error, camera_view_dist_optic_screen = (
@@ -339,19 +346,37 @@ class SlopeSolver:
                     loop_idx,
                     loop_record_list,
                     self.debug,
+                    loop_record,
                 )
             )
             loop_record["pose_rms"] = camera_view_alignment_rms_error
             loop_record["pose_dist_optic_screen"] = camera_view_dist_optic_screen
-            lt.info(
-                f'In fit_surface_sf2gen3, final reproject-to-mask-edges alignment error={camera_view_alignment_rms_error}.'
-                f'In fit_surface_sf2gen3, final reproject-to-mask-edges dist_optic_screen={camera_view_dist_optic_screen}.'
-            )
+            # Report the outcome of the pose search.
+            # Since this is detailed information about the outcome of a main step, print for main-level diagnostics or above.
+            if self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN:
+                lt.info(
+                    f'In fit_surface_sf2gen3, final reproject-to-mask-edges alignment error={camera_view_alignment_rms_error}.'
+                    f'In fit_surface_sf2gen3, final reproject-to-mask-edges dist_optic_screen={camera_view_dist_optic_screen}.'
+                )
         else:
             r_cam_optic_new = r_cam_optic_in_loop
             v_cam_optic_cam_new = v_cam_optic_cam_in_loop
 
         # Update orientation and surface model to reflect new camera pose.
+        # Determine whether to generate the diagnostic plot for this moment.
+        draw_diagnostic_plot = False
+        if self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
+            # Then draw, because we're drawing everything.
+            draw_diagnostic_plot = True
+        if (
+            (self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN)
+            or ((self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_KEY) and loop_record["is_key"])
+            or ((self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_SUM) and (loop_idx == len(loop_control_list) - 1))
+        ):
+            # Then draw, unless we're about to align to average slope, in which case we will draw after that is completed.
+            if "align_to_average_slope" not in loop_control_list[loop_idx]:
+                draw_diagnostic_plot = True
+        # Update to the new pose.
         u_avg_measured_normal, u_avg_fit_normal, ori_new = self.update_to_new_pose(
             r_cam_optic_new,
             v_cam_optic_cam_new,
@@ -362,6 +387,7 @@ class SlopeSolver:
             loop_record,
             "_1",
             "After Align",
+            draw_diagnostic_plot,
         )
         if self.debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
             # Compute reprojected facet vertices, before following steps which might modify camera pose.
@@ -387,13 +413,28 @@ class SlopeSolver:
             # Update orientation.
             r_cam_optic_new_2 = r_align_step * r_cam_optic_new_copy
             v_cam_optic_cam_new_2 = v_cam_optic_cam_new_copy
-            print("\nIn fit_surface_sf2gen3(), Rotation aligning with average surface normal:")
-            print("   r_cam_optic_new_copy =", r_cam_optic_new_copy.as_euler('XYZ', degrees=True))
-            print("   r_align_step         =", r_align_step.as_euler('XYZ', degrees=True))
-            print("   r_cam_optic_new_2    =", r_cam_optic_new_2.as_euler('XYZ', degrees=True))
-            print("\n")
+            # Summarize the average slope alignment.  Since this is fine-detail information, only print for full diagnostics.
+            if self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
+                lt.info("\nIn fit_surface_sf2gen3(), Rotation aligning with average surface normal:")
+                lt.info("   r_cam_optic_new_copy = " + str(r_cam_optic_new_copy.as_euler('XYZ', degrees=True)))
+                lt.info("   r_align_step         = " + str(r_align_step.as_euler('XYZ', degrees=True)))
+                lt.info("   r_cam_optic_new_2    = " + str(r_cam_optic_new_2.as_euler('XYZ', degrees=True)))
+                lt.info("\n")
 
             # Update orientation and surface model to reflect new camera pose.
+            # Determine whether to generate the diagnostic plot for this moment.
+            draw_diagnostic_plot = False
+            if self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
+                # Then draw, because we're drawing everything.
+                draw_diagnostic_plot = True
+            if (
+                (self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN)
+                or ((self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_KEY) and loop_record["is_key"])
+                or ((self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_SUM) and (loop_idx == len(loop_control_list) - 1))
+            ):
+                # Then draw.
+                draw_diagnostic_plot = True
+            # Update to the new pose.
             u_avg_measured_normal_2, u_avg_fit_normal_2, ori_new_2 = self.update_to_new_pose(
                 r_cam_optic_new_2,
                 v_cam_optic_cam_new_2,
@@ -404,6 +445,7 @@ class SlopeSolver:
                 loop_record,
                 "_2",
                 "After Average Align",
+                draw_diagnostic_plot,
             )
             # We clobber ori_new, since ori_new_2 has new content.
             ori_new = ori_new_2
@@ -426,15 +468,21 @@ class SlopeSolver:
         # Check fine facet boundary z values.
         v_facet_corners_hires_4_minus_1 = v_facet_corners_hires_4 - vxyz_corners_sfc
         largest_change = abs(v_facet_corners_hires_4_minus_1.data[2, :]).max()
-        lt.info(
-            f"In fit_surface_sf2gen3(), maximum z difference between high-resolution corners before and after fit = {largest_change} m."
-        )
+        # Summarize surface change.  Since this is fine-detail information, only print for full diagnostics.
+        if self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
+            lt.info(
+                f"In fit_surface_sf2gen3(), maximum z difference between high-resolution corners before and after fit = {largest_change} m."
+            )
 
         # Show high-resolution points reprojected (after snap to new fit surface).
         if self.debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
             loop_record["loop_action_list"].append("project updated facet corners to image")
             # Plot reprojected points over mask image
-            if self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN:
+            if (
+                (self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN)
+                or ((self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_KEY) and loop_record["is_key"])
+                or ((self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_SUM) and (loop_idx >= (len(loop_control_list) - 1)))
+            ):
                 ssdo.reproj_after_fit(
                     vxy_corners_sfc_reproj_snap,
                     vxy_corners_sfc_reproj_new_A,
@@ -473,6 +521,7 @@ class SlopeSolver:
         loop_record: list[dict],
         loop_action_suffix: str,
         context: str,
+        draw_diagnostic_plot: bool,
     ) -> tuple[Uxyz, Uxyz, SpatialOrientation]:
         # Ensure that the orientation reflects the current camera pose.
         loop_record["loop_action_list"].append("update_pose" + loop_action_suffix)
@@ -520,9 +569,11 @@ class SlopeSolver:
             )
 
         # Plot debug plot, before calculating slopes.
+        # Since we will draw a plot after calculating slopes, only draw this plot if we are drawing everything.
         if self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
             ssdo.figure_intersection_surface_situation(
-                context.lower() + ", Intersect Rays",
+                # context.lower() + ", Intersect Rays",  # &&&& DELETE-SCAFFOLDING -- DELETE ONCE VERIFIED WORKS.
+                context + ", Intersect Rays",
                 vxyz_corners_sfc,
                 None,
                 self.surface,
@@ -543,9 +594,10 @@ class SlopeSolver:
             )
 
         # Plot debug plot, after calculating slopes.
-        if self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN:
+        if draw_diagnostic_plot:
             ssdo.figure_intersection_surface_situation(
-                context.lower() + ", Intersect, Calculate Slopes",
+                # context.lower() + ", Intersect, Calculate Slopes",  # &&&& DELETE-SCAFFOLDING -- DELETE ONCE VERIFIED WORKS.
+                context + ", Intersect, Calculate Slopes",
                 vxyz_corners_sfc,
                 None,
                 self.surface,
@@ -559,13 +611,16 @@ class SlopeSolver:
         loop_record["u_avg_fit_normal"] = u_avg_fit_normal
         loop_record["u_avg_measured_normal"] = u_avg_measured_normal
         loop_record["u_avg_measured_minus_fit"] = u_avg_measured_normal.as_Vxyz() - u_avg_fit_normal.as_Vxyz()
-        print("\nIn fit_surface_sf2gen3(), " + context.lower() + ", intersect rays, calculate slopes:")
-        print("   normal_design_at_align_point =", self.surface.normal_design_at_align_point().to_str())
-        print("   normal_fit_at_align_point    =", self.surface.normal_fit_at_align_point().to_str())
-        print("   u_avg_fit_normal             =", loop_record["u_avg_fit_normal"].to_str())
-        print("   u_avg_measured_normal        =", loop_record["u_avg_measured_normal"].to_str())
-        print("   Delta: measured minus fit    =", loop_record["u_avg_measured_minus_fit"].to_str())
-        print("\n")
+
+        # Summarize slope analysis.  Since this is fine-detail information, only print for full diagnostics.
+        if self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
+            lt.info("\nIn fit_surface_sf2gen3(), " + context + ", Intersect Rays, Calculate Slopes:")
+            lt.info("   normal_design_at_align_point = " + self.surface.normal_design_at_align_point().to_str())
+            lt.info("   normal_fit_at_align_point    = " + self.surface.normal_fit_at_align_point().to_str())
+            lt.info("   u_avg_fit_normal             = " + loop_record["u_avg_fit_normal"].to_str())
+            lt.info("   u_avg_measured_normal        = " + loop_record["u_avg_measured_normal"].to_str())
+            lt.info("   Delta: measured minus fit    = " + loop_record["u_avg_measured_minus_fit"].to_str())
+            lt.info("\n")
 
         # Return the average surface normals.
         return u_avg_measured_normal, u_avg_fit_normal, ori_new

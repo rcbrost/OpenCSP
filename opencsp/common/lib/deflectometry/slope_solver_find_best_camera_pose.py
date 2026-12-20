@@ -26,7 +26,8 @@ def optimize_camera_pose_preserving_aim_and_distance(
     search_camera_pose_control_list: list[dict],
     loop_idx: int,
     loop_record_list: list[dict],
-    debug: SlopeSolverDataDebug = SlopeSolverDataDebug(),
+    debug: SlopeSolverDataDebug,
+    parent_loop_record: list[dict],
 ):
 
     # &&&& DELETE-SCAFFOLDING -- WHERE SHOULD THIS COMENT BLOCK GO?
@@ -84,6 +85,13 @@ def optimize_camera_pose_preserving_aim_and_distance(
     #         out = minimize(sf2.dist_optic_screen_error, np.array([1.0]), args=args)
     #         scale = out.x[0]
 
+    # Determine whether to draw before/after diagnostic figures.
+    draw_before_after_plots = False
+    if (debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN) or (
+        (debug.diagnostic_level >= ssdo.DIAGNOSTIC_KEY) and parent_loop_record["is_key"]
+    ):
+        draw_before_after_plots = True
+
     current_best_dx = 0.0  # m
     current_best_dy = 0.0  # m
     current_best_dtheta = 0.0  # radians
@@ -100,12 +108,13 @@ def optimize_camera_pose_preserving_aim_and_distance(
             dist_optic_screen,
             mask_processed,
             search_spiral,
-            output_debug_figure=(debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE),
+            output_debug_figure=draw_before_after_plots,
             debug_figure_status_str='Before ',
             debug=debug,
         )
     )
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    # Summarize pose improvement.  Since this is fine-detail information, only print for full diagnostics.
+    if debug.diagnostic_level > ssdo.DIAGNOSTIC_ALL:
         lt.info(
             f'In optimize_camera_pose_preserving_aim_and_distance(), current_best_dx_dy_dtheta={current_best_dx_dy_dtheta}; current_best_rms_error={current_best_rms_error}pix; current_best_dist_optic_screen={current_best_dist_optic_screen:.4f}'
         )
@@ -140,10 +149,12 @@ def optimize_camera_pose_preserving_aim_and_distance(
         subloop_idx += 1
 
     # Report the final search outcome.
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    # Since this is detailed information about the outcome of a main step, print for main-level diagnostics or above.
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN:
         lt.info(
             f'In optimize_camera_pose_preserving_aim_and_distance(), final best_dx_dy_dtheta={current_best_dx_dy_dtheta}; final best_rms_error={current_best_rms_error:.4f}pix'
         )
+    if draw_before_after_plots:
         # Force output of diagnostic figure, which requires some recomputation.
         # Don't capture the returned values.
         compute_pose_alignment_error_for_proposed_camera_adjustment(
@@ -157,7 +168,7 @@ def optimize_camera_pose_preserving_aim_and_distance(
             dist_optic_screen,
             mask_processed,
             search_spiral,
-            output_debug_figure=True,
+            output_debug_figure=draw_before_after_plots,
             debug_figure_status_str='After ',
             debug=debug,
         )
@@ -289,6 +300,7 @@ def search_for_best_camera_translation_of_distance_r(
             "loop_idx": loop_idx,
             "subloop_idx": subloop_idx,
             "subsubloop_idx": subsubloop_idx,
+            "is_key": False,  # We don't allow subloop iterationsto be key, only before/after.
             "loop_action_list": ["find_best_camera_translation_of_distance_r"],
             "r": r,
             "beta_step": beta_step,
@@ -298,7 +310,8 @@ def search_for_best_camera_translation_of_distance_r(
             "better_solution_found": better_solution_found,
         }
         loop_record_list.append(subloop_record)
-        if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+        # Report lateral search progress.  Since this is fine-detail information, only print for full diagnostics.
+        if debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
             lt.info(
                 f'In optimize_camera_pose_preserving_aim_and_distance(), after trans r={r}m, '
                 f'best_dx_dy_dth = ({current_best_dx_dy_dtheta[0]:.3f}, {current_best_dx_dy_dtheta[1]:.3f}, {np.degrees(current_best_dx_dy_dtheta[2]):.4f}, ), '
@@ -459,6 +472,7 @@ def search_for_best_camera_rotation_of_dtheta_step(
             "loop_idx": loop_idx,
             "subloop_idx": subloop_idx,
             "subsubloop_idx": subsubloop_idx,
+            "is_key": False,  # We don't allow subloop iterationsto be key, only before/after.
             "loop_action_list": ["find_best_camera_rotation_of_dtheta_step"],
             "dtheta_step": dtheta_step,
             "abs_max_delta_dtheta": abs_max_delta_dtheta,
@@ -468,7 +482,8 @@ def search_for_best_camera_rotation_of_dtheta_step(
             "better_solution_found": better_solution_found,
         }
         loop_record_list.append(subloop_record)
-        if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+        # Report lateral search progress.  Since this is fine-detail information, only print for full diagnostics.
+        if debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
             lt.info(
                 f'In optimize_camera_pose_preserving_aim_and_distance(), after rot dth_step={np.degrees(dtheta_step)}deg, '
                 f'best_dx_dy_dth = ({current_best_dx_dy_dtheta[0]:.3f}, {current_best_dx_dy_dtheta[1]:.3f}, {np.degrees(current_best_dx_dy_dtheta[2]):.4f}, ), '
@@ -657,7 +672,8 @@ def find_best_camera_pose_preserving_aim_and_distance(
     search_camera_pose_control_list: list[dict],
     loop_idx: int,
     loop_record_list: list[dict],
-    debug: SlopeSolverDataDebug = SlopeSolverDataDebug(),
+    debug: SlopeSolverDataDebug,
+    parent_loop_record: list[dict],
 ):
     optimized_dx_dy_dtheta, camera_view_alignment_rms_error, camera_view_dist_optic_screen = (
         optimize_camera_pose_preserving_aim_and_distance(
@@ -674,6 +690,7 @@ def find_best_camera_pose_preserving_aim_and_distance(
             loop_idx,
             loop_record_list,
             debug,
+            parent_loop_record,
         )
     )
 

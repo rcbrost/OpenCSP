@@ -7,6 +7,7 @@ from opencsp.common.lib.deflectometry.slope_solver_compute_pose_alignment_error 
     compute_pose_alignment_error_for_proposed_camera_adjustment,
 )
 from opencsp.common.lib.deflectometry.SlopeSolverDataDebug import SlopeSolverDataDebug
+import opencsp.common.lib.deflectometry.SlopeSolver_diagnostic_output as ssdo
 from opencsp.common.lib.geometry.Uxyz import Uxyz
 from opencsp.common.lib.geometry.Vxyz import Vxyz
 import opencsp.common.lib.tool.log_tools as lt
@@ -104,7 +105,7 @@ def optimize_camera_pose_preserving_aim_and_distance(
             debug=debug,
         )
     )
-    if debug.debug_active:
+    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
         lt.info(
             f'In optimize_camera_pose_preserving_aim_and_distance(), current_best_dx_dy_dtheta={current_best_dx_dy_dtheta}; current_best_rms_error={current_best_rms_error}pix; current_best_dist_optic_screen={current_best_dist_optic_screen:.4f}'
         )
@@ -139,7 +140,7 @@ def optimize_camera_pose_preserving_aim_and_distance(
         subloop_idx += 1
 
     # Return.
-    if debug.debug_active:
+    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
         lt.info(
             f'In optimize_camera_pose_preserving_aim_and_distance(), final best_dx_dy_dtheta={current_best_dx_dy_dtheta}; final best_rms_error={current_best_rms_error:.4f}pix'
         )
@@ -278,7 +279,7 @@ def search_for_best_camera_translation_of_distance_r(
             "better_solution_found": better_solution_found,
         }
         loop_record_list.append(subloop_record)
-        if debug.debug_active:
+        if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
             lt.info(
                 f'In optimize_camera_pose_preserving_aim_and_distance(), after trans r={r}m, '
                 f'best_dx_dy_dth = ({current_best_dx_dy_dtheta[0]:.3f}, {current_best_dx_dy_dtheta[1]:.3f}, {np.degrees(current_best_dx_dy_dtheta[2]):.4f}, ), '
@@ -290,7 +291,7 @@ def search_for_best_camera_translation_of_distance_r(
         else:
             subsubloop_idx += 1
     # Debugging output.
-    if debug.debug_active:
+    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
         # Force output of debugging figure, which requires some recomputation.
         # Don't capture the returned values.
         compute_pose_alignment_error_for_proposed_camera_adjustment(
@@ -359,7 +360,7 @@ def find_best_camera_translation_of_distance_r(
             debug=debug,
         )
         # # Keep for detailed testing.
-        # if debug.debug_active:
+        # if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
         #     lt.info(
         #         f'In find_best_camera_translation_of_distance_r(), r={r}m; beta={np.degrees(beta):.2f}; this_dx_dy_dtheta={this_dx_dy_dtheta}; this_rms={this_rms_error}pix'
         #     )
@@ -447,7 +448,7 @@ def search_for_best_camera_rotation_of_dtheta_step(
             "better_solution_found": better_solution_found,
         }
         loop_record_list.append(subloop_record)
-        if debug.debug_active:
+        if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
             lt.info(
                 f'In optimize_camera_pose_preserving_aim_and_distance(), after rot dth_step={np.degrees(dtheta_step)}deg, '
                 f'best_dx_dy_dth = ({current_best_dx_dy_dtheta[0]:.3f}, {current_best_dx_dy_dtheta[1]:.3f}, {np.degrees(current_best_dx_dy_dtheta[2]):.4f}, ), '
@@ -459,7 +460,7 @@ def search_for_best_camera_rotation_of_dtheta_step(
         else:
             subsubloop_idx += 1
     # Debugging output.
-    if debug.debug_active:
+    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
         # Force output of debugging figure, which requires some recomputation.
         # Don't capture the returned values.
         compute_pose_alignment_error_for_proposed_camera_adjustment(
@@ -532,7 +533,7 @@ def find_best_camera_rotation_of_dtheta_step(
             debug=debug,
         )
         # # Keep for detailed testing.
-        # if debug.debug_active:
+        # if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
         #     lt.info(
         #         f'In find_best_camera_rotation_of_dtheta_step(), delta_dth={np.degrees(delta_dtheta):.2f}; this_dx_dy_dth={this_dx_dy_dtheta}; this_rms={this_rms_error}pix'
         #     )
@@ -589,7 +590,7 @@ def find_best_camera_rotation_of_dtheta_step(
             debug=debug,
         )
         # # Keep for detailed testing.
-        # if debug.debug_active:
+        # if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
         #     lt.info(
         #         f'In find_best_camera_rotation_of_dtheta_step(), delta_dth={np.degrees(delta_dtheta):.2f}; this_dx_dy_dth={this_dx_dy_dtheta}; this_rms={this_rms_error}pix'
         #     )

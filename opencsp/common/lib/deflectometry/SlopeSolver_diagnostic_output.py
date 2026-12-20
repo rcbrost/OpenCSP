@@ -392,10 +392,11 @@ def output_fit_surface_loop_record_tables(loop_record_list: list[dict], calling_
 
 # DEBUG PLOT CONTROL
 
-DEBUG_PLOT_SUM: int = 1
-DEBUG_PLOT_KEY: int = 2
-DEBUG_PLOT_MAIN: int = 3
-DEBUG_PLOT_ALL: int = 4
+DIAGNOSTIC_NONE: int = 0
+DIAGNOSTIC_SUM: int = 1
+DIAGNOSTIC_KEY: int = 2
+DIAGNOSTIC_MAIN: int = 3
+DIAGNOSTIC_ALL: int = 4
 
 # INTERSECTION SURFACE, DEFINING VERTICES, CAMERA
 

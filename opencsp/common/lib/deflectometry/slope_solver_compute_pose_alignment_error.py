@@ -4,7 +4,7 @@ from scipy.spatial.transform import Rotation
 import opencsp.app.sofast.lib.image_processing as ip
 import opencsp.app.sofast.lib.spatial_processing as sp
 from opencsp.app.sofast.lib.SpatialOrientation import SpatialOrientation
-import opencsp.common.lib.deflectometry.SlopeSolver_debug_output as ssdo
+import opencsp.common.lib.deflectometry.SlopeSolver_diagnostic_output as ssdo
 from opencsp.common.lib.deflectometry.SlopeSolverDataDebug import SlopeSolverDataDebug
 from opencsp.common.lib.geometry.Uxyz import Uxyz
 from opencsp.common.lib.geometry.Vxy import Vxy
@@ -68,7 +68,7 @@ def adjust_camera_pose_preserving_aim_and_distance(
     dist_optic_screen_adjusted_2 = v_optic_screen_adjusted_2.magnitude()[0]
 
     # # Keep for detailed testing.
-    # if debug.debug_active:
+    # if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
     #     lt.info('In adjust_camera_pose_preserving_aim_and_distance:')
     #     lt.info('  dist_optic_screen_entering_loop   = ' + str(dist_optic_screen_entering_loop))
     #     lt.info('  dist_optic_screen_adjusted        = ' + str(dist_optic_screen_adjusted))
@@ -140,7 +140,7 @@ def compute_pose_alignment_error_for_proposed_camera_adjustment(
 
     # Debugging output.
     # Plot reprojected points over mask image
-    if debug.debug_active and output_debug_figure:
+    if (debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE) and output_debug_figure:
         # vxyz_corners_sfc_matched = Vxyz.from_list([a[0] for a in sfc_pt_reproj_pt_snapped_pt_list])
         vxy_corners_sfc_reproj_matched = Vxy.from_list([a[1] for a in sfc_pt_reproj_pt_snapped_pt_list])
         vxy_corners_sfc_reproj_snap = Vxy.from_list([a[2] for a in sfc_pt_reproj_pt_snapped_pt_list])

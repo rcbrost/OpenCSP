@@ -5,6 +5,7 @@ from scipy.signal import find_peaks
 from opencsp.app.sofast.lib.DebugOpticsGeometry import DebugOpticsGeometry
 import opencsp.app.sofast.lib.sofast_debug_figure_support as sdfs
 from opencsp.common.lib.camera.Camera import Camera
+import opencsp.common.lib.deflectometry.SlopeSolver_diagnostic_output as ssdo
 from opencsp.common.lib.geometry.LineXY import LineXY
 from opencsp.common.lib.geometry.LoopXY import LoopXY
 from opencsp.common.lib.geometry.Uxyz import Uxyz
@@ -244,7 +245,7 @@ def refine_mask_perimeter(
         lines.append(line)
 
         # Debugging output for diagnosis
-        if debug.debug_active:
+        if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
             if debug_mask_img is None:
                 lt.warn('In refine_mask_perimeter(), skipping debugging figures because a mask image was not provided.')
             else:

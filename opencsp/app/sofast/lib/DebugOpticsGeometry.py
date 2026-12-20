@@ -12,7 +12,7 @@ from opencsp.common.lib.geometry.Vxyz import Vxyz
 
 
 class DebugOpticsGeometry:
-    """Class for holding debug data for used in 'process_optics_geometry"""
+    """Class for holding debug data for use in 'process_optics_geometry"""
 
     def __init__(self):
         self.debug_active: bool = False

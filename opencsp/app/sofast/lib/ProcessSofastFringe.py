@@ -17,6 +17,7 @@ import opencsp.app.sofast.lib.process_optics_geometry as po
 from opencsp.app.sofast.lib.SpatialOrientation import SpatialOrientation
 from opencsp.common.lib.camera.Camera import Camera
 from opencsp.common.lib.deflectometry.SlopeSolver import SlopeSolver
+import opencsp.common.lib.deflectometry.SlopeSolver_diagnostic_output as ssdo
 from opencsp.common.lib.deflectometry.Surface2DAbstract import Surface2DAbstract
 from opencsp.common.lib.geometry.Vxy import Vxy
 import opencsp.common.lib.tool.log_tools as lt
@@ -351,9 +352,9 @@ class ProcessSofastFringe(ProcessSofastAbstract):
     #     self.num_facets = 1
     #     self.optic_type = "single"
 
-    #     if self.params.debug_geometry.debug_active:
+    #     if self.params.debug_geometry.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
     #         lt.info("Sofast image processing debug on.")
-    #     if self.params.debug_slope_solver.debug_active:
+    #     if self.params.debug_slope_solver.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
     #         lt.info("SlopeSolver debug on.")
 
     #     # Calculate raw mask
@@ -405,9 +406,9 @@ class ProcessSofastFringe(ProcessSofastAbstract):
         self.num_facets = 1
         self.optic_type = "single"
 
-        if self.params.debug_geometry.debug_active:
+        if self.params.debug_geometry.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
             lt.info("Sofast image processing debug on.")
-        if self.params.debug_slope_solver.debug_active:
+        if self.params.debug_slope_solver.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
             lt.info("SlopeSolver debug on.")
 
         # Calculate raw mask
@@ -515,7 +516,7 @@ class ProcessSofastFringe(ProcessSofastAbstract):
         y_periods = self.measurement.fringe_periods_y
 
         # Prepare for plotting unwrapped phase images
-        if self.params.debug_geometry.debug_active:
+        if self.params.debug_geometry.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
             # X phase RGB image
             im_phase_x = self.measurement.mask_images[..., 1].copy()
             im_phase_x = np.stack((im_phase_x,) * 3, 2)
@@ -540,7 +541,7 @@ class ProcessSofastFringe(ProcessSofastAbstract):
             self.data_geometry_facet[idx_facet].v_screen_points_fractional_screens = v_screen_points_fractional_screens
 
             # Create plot of unwrapped phase (if enabled)
-            if self.params.debug_geometry.debug_active:
+            if self.params.debug_geometry.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
                 # Add active pixels as colored pixels
                 cm = colormaps.get_cmap("jet")
                 vals_x_jet = cm(screen_xs)[:, :3]  # remove alpha channel
@@ -618,7 +619,7 @@ class ProcessSofastFringe(ProcessSofastAbstract):
         self.data_calculation_facet = []
         for facet_idx in range(self.num_facets):
             # Check debug status
-            if self.params.debug_slope_solver.debug_active:
+            if self.params.debug_slope_solver.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
                 self.params.debug_slope_solver.optic_data = self.data_facet_def[facet_idx]
 
             # Instantiate slope solver object

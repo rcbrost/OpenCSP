@@ -48,7 +48,7 @@ import opencsp.app.sofast.lib.SofastConfiguration as sfcfg
 import opencsp.app.sofast.lib.sofast_debug_figure_support as sdfs
 from opencsp.app.sofast.lib.SpatialOrientation import SpatialOrientation
 from opencsp.common.lib.camera.Camera import Camera
-import opencsp.common.lib.deflectometry.SlopeSolver_debug_output as ssdo
+import opencsp.common.lib.deflectometry.SlopeSolver_diagnostic_output as ssdo
 import opencsp.common.lib.csp.embedding_mirror_surface as ems
 from opencsp.common.lib.csp.LightSourceSun import LightSourceSun
 from opencsp.common.lib.csp.MirrorParametric import MirrorParametric, SYMMETRIC_PARABOLOID, ASTIGMATIC_PARABOLOID, PLANO
@@ -268,6 +268,8 @@ def process_single_facet(
         # Fill data carriers.
         # &&&& DELETE-SCAFFOLDING -- SEE OTHER FIELDS GETTING SET IN process_singlefacet_geometry() -- FIXUP AND SIMPLIFY
         sofast.params.debug_geometry.debug_active = True  # False  # True  # &&&& DELETE-SCAFFOLDING -- TEMPORARY
+        # Values are DIAGNOSTIC_NONE, DIAGNOSTIC_SUM, DIAGNOSTIC_KEY, DIAGNOSTIC_MAIN, and DIAGNOSTIC_ALL.
+        sofast.params.debug_geometry.diagnostic_level = ssdo.DIAGNOSTIC_MAIN  # ALL MAIN  # &&&& DELETE-SCAFFOLDING
         sofast.params.debug_geometry.save_dir = dir_save_cur
         sofast.params.debug_geometry.figure_idx = debug_figure_idx
         sofast.params.debug_geometry.world_box = world_box  # Used only for diagnostic rendering.
@@ -282,8 +284,8 @@ def process_single_facet(
         sofast.params.debug_geometry.draw_sofast_setup_embedding_mirror = False  # Used only for diagnostic rendering.
         sofast.params.debug_geometry.draw_sofast_setup_mirror_projection = False  # Used only for diagnostic rendering.
         sofast.params.debug_slope_solver.debug_active = True  # False  # True  # &&&& DELETE-SCAFFOLDING -- TEMPORARY
-        # Values are DEBUG_PLOT_SUM, DEBUG_PLOT_KEY, DEBUG_PLOT_MAIN, and DEBUG_PLOT_ALL.
-        sofast.params.debug_slope_solver.debug_level = ssdo.DEBUG_PLOT_MAIN  # ALL MAIN  # &&&& DELETE-SCAFFOLDING
+        # Values are DIAGNOSTIC_NONE, DIAGNOSTIC_SUM, DIAGNOSTIC_KEY, DIAGNOSTIC_MAIN, and DIAGNOSTIC_ALL.
+        sofast.params.debug_slope_solver.diagnostic_level = sofast.params.debug_geometry.diagnostic_level
         sofast.params.debug_slope_solver.save_dir = dir_save_cur
         sofast.params.debug_slope_solver.figure_idx = 100
         sofast.params.debug_slope_solver.figure_idx = 100
@@ -293,7 +295,7 @@ def process_single_facet(
     # &&&& DELETE-SCAFFOLDING -- END PASS-THROUGH HACK 1
 
     # Draw SOFAST setup, wthout a mirror.
-    if sofast.params.debug_geometry.debug_active:
+    if sofast.params.debug_geometry.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
         # 3-d
         figure_title = "SOFAST Setup, Without Mirror, Before Process"
         fig_rec = sdfs.start_debug_3d_figure(figure_title, view_spec=vs.view_spec_3d())

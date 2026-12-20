@@ -100,8 +100,8 @@ def optimize_camera_pose_preserving_aim_and_distance(
             dist_optic_screen,
             mask_processed,
             search_spiral,
-            output_debug_figure=True,  # Draw the initial condition (if debug=True).
-            debug_figure_status_str=None,
+            output_debug_figure=(debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE),
+            debug_figure_status_str='Before ',
             debug=debug,
         )
     )
@@ -139,11 +139,30 @@ def optimize_camera_pose_preserving_aim_and_distance(
         )
         subloop_idx += 1
 
-    # Return.
+    # Report the final search outcome.
     if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
         lt.info(
             f'In optimize_camera_pose_preserving_aim_and_distance(), final best_dx_dy_dtheta={current_best_dx_dy_dtheta}; final best_rms_error={current_best_rms_error:.4f}pix'
         )
+        # Force output of diagnostic figure, which requires some recomputation.
+        # Don't capture the returned values.
+        compute_pose_alignment_error_for_proposed_camera_adjustment(
+            current_best_dx_dy_dtheta,
+            r_cam_optic_input,
+            v_cam_optic_cam_input,
+            orientation,
+            vxyz_corners_sfc,
+            u_facet_centroid_normal,
+            v_align_point_optic,
+            dist_optic_screen,
+            mask_processed,
+            search_spiral,
+            output_debug_figure=True,
+            debug_figure_status_str='After ',
+            debug=debug,
+        )
+
+    # Return.
     return current_best_dx_dy_dtheta, current_best_rms_error, current_best_dist_optic_screen
 
 
@@ -290,9 +309,10 @@ def search_for_best_camera_translation_of_distance_r(
             break
         else:
             subsubloop_idx += 1
-    # Debugging output.
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
-        # Force output of debugging figure, which requires some recomputation.
+
+    # Diagnostic output result of translation search.
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
+        # Force output of diagnostic figure, which requires some recomputation.
         # Don't capture the returned values.
         compute_pose_alignment_error_for_proposed_camera_adjustment(
             current_best_dx_dy_dtheta,
@@ -459,9 +479,10 @@ def search_for_best_camera_rotation_of_dtheta_step(
             break
         else:
             subsubloop_idx += 1
-    # Debugging output.
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
-        # Force output of debugging figure, which requires some recomputation.
+
+    # Diagnostic output result of translation search.
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
+        # Force output of diagnostic figure, which requires some recomputation.
         # Don't capture the returned values.
         compute_pose_alignment_error_for_proposed_camera_adjustment(
             current_best_dx_dy_dtheta,

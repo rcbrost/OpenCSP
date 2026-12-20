@@ -9,6 +9,7 @@ import opencsp.common.lib.deflectometry.slope_fitting_2d as sf2
 from opencsp.common.lib.deflectometry.SlopeSolverDataDebug import SlopeSolverDataDebug
 from opencsp.app.sofast.lib.DebugOpticsGeometry import DebugOpticsGeometry
 from opencsp.app.sofast.lib.DefinitionFacet import DefinitionFacet
+import opencsp.common.lib.deflectometry.SlopeSolver_diagnostic_output as ssdo
 from opencsp.app.sofast.lib.DisplayShape import DisplayShape as Display
 import opencsp.app.sofast.lib.sofast_debug_figure_support as sdfs
 from opencsp.app.sofast.lib.SpatialOrientation import SpatialOrientation
@@ -426,16 +427,17 @@ def figure_intersection_surface_situation(
     display = debug.debug_geometry.display  # &&&& DELETE-SCAFFOLDING -- PASS THIS IN?
 
     # Draw views in the world coordinate system.
-    view_spec_az_el_roll_list = [
-        (vs.view_spec_3d(), None),
-        # # &&&& DELETE-SCAFFOLDING -- TEMPORARY SHUTOFF
-        # (vs.view_spec_3d(), (0, 90, 90)),  # xy
-        (vs.view_spec_3d(), (-90, 0, 0)),  # xz
-        # (vs.view_spec_3d(), (0, 0, 0)),  # yz
-        (vs.view_spec_xy(), None),  # Doesn't show intersection surface.
-        (vs.view_spec_xz(), None),  # Doesn't show intersection surface.
-        (vs.view_spec_yz(), None),  # Doesn't show intersection surface.
-    ]
+    # Assemble the list of views to draw.
+    view_spec_az_el_roll_list = []
+    view_spec_az_el_roll_list.append((vs.view_spec_3d(), None))
+    # view_spec_az_el_roll_list.append((vs.view_spec_3d(), (0, 90, 90))),  # xy
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
+        view_spec_az_el_roll_list.append((vs.view_spec_3d(), (-90, 0, 0))),  # xz
+    # view_spec_az_el_roll_list.append((vs.view_spec_3d(), (0, 0, 0))),  # yz
+    view_spec_az_el_roll_list.append((vs.view_spec_xy(), None)),  # Doesn't show intersection surface.
+    view_spec_az_el_roll_list.append((vs.view_spec_xz(), None)),  # Doesn't show intersection surface.
+    view_spec_az_el_roll_list.append((vs.view_spec_yz(), None)),  # Doesn't show intersection surface.
+    # Draw the figures.
     for view_spec_az_el_roll in view_spec_az_el_roll_list:
         az_el_roll_deg = view_spec_az_el_roll[1]
         if az_el_roll_deg is None:

@@ -315,11 +315,7 @@ class SlopeSolver:
         vxy_corners_sfc_reproj_matched = Vxy.from_list([a[1] for a in sfc_pt_reproj_pt_snapped_pt_list])
         vxy_corners_sfc_reproj_snap = Vxy.from_list([a[2] for a in sfc_pt_reproj_pt_snapped_pt_list])
         # Plot reprojected points over mask image
-<<<<<<< HEAD
         if self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
-=======
-        if self.debug.debug_active and (self.debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL):
->>>>>>> af4f443c4bac393855aef9eeb1776ab5730e27c4
             ssdo.reproj_snap_2(
                 vxy_corners_sfc_reproj_matched, vxy_corners_sfc_reproj_snap, loop_idx=loop_idx, debug=self.debug
             )

@@ -206,117 +206,6 @@ def process_single_facet(
 
     # &&&& DELETE-SCAFFOLDING -- ADD EXAGGERATED Z
 
-    # &&&& DELETE-SCAFFOLDING -- BEGIN SURFACE NORMAL NEEDLE STUDY
-    needle_length = 0.5  # 0.1  # 0.5  # m  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
-    sofast_view_azim_deg = -21.40  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
-    sofast_view_elev_deg = 49.84  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
-    sofast_view_roll_deg = 74  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
-    pause_to_set_view_direction = False  # &&&& DELETE-SCAFFOLDING -- INPUT FROM COMMAND-LINE ARGUMENTS
-    draw_exaggerated_z_views = False  # True  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
-    exaggerated_zlim = 0.02  # None  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
-    # &&&& DELETE-SCAFFOLDING -- END SURFACE NORMAL NEEDLE STUDY
-
-    # Initialize debug figure counter.
-    debug_figure_idx = 0
-
-    # Calibrate fringes - (aka sinosoidal image)
-    measurement.calibrate_fringe_images(calibration)
-
-    # &&&& DELETE-SCAFFOLDING -- ADD PLOT OF CALIBRATION
-    # &&&& DELETE-SCAFFOLDING -- (BUT WHAT ABOUT CALIBRATION SCALING TYPE?)
-
-    # 5. Process data with Sofast
-    # =============================
-
-    # Instantiate sofast object
-    sofast = Sofast(measurement, orientation, camera, display)
-
-    # Turn on debug mode
-    # &&&& DELETE-SCAFFOLDING -- BEGIN PASS-THROUGH HACK 1
-    # if verbose:
-    if True:  # True  # &&&& DELETE-SCAFFOLDING -- TEMPORARY
-        # World extent, for rendering.
-        world_x_limits = (-1.0, 1.0)
-        world_y_limits = (-1.0, 1.0)
-        world_z_limits = (0.0, 2.0)
-        world_box = (world_x_limits, world_y_limits, world_z_limits)
-        # Screen pose in world.
-        screen_rotation = Rotation.from_euler('ZX', [180.0, -90.0], degrees=True)
-        screen_translation = Vxyz([0.0, 1.0, 1.0])
-        trans_screen_world = txyz.TransformXYZ.from_R_V(R=screen_rotation, V=screen_translation)
-        # Length of SOFAST setup features to draw.
-        z_axis_fov_distance = 0.9  # m.  Camera field of view (FOV)
-        mirror_needle_length = 0.5  # 0.1  # m.  Surface normal needles on mirror.
-        axis_length = 0.1  # m.  Coordinate system axes (x=red, y=green, z=blue).
-        # Fill data carriers.
-        # &&&& DELETE-SCAFFOLDING -- SEE OTHER FIELDS GETTING SET IN process_singlefacet_geometry() -- FIXUP AND SIMPLIFY
-        sofast.params.debug_geometry.debug_active = True  # False  # True  # &&&& DELETE-SCAFFOLDING -- TEMPORARY
-        # Values are DIAGNOSTIC_NONE, DIAGNOSTIC_SUM, DIAGNOSTIC_KEY, DIAGNOSTIC_MAIN, and DIAGNOSTIC_ALL.
-        sofast.params.debug_geometry.diagnostic_level = ssdo.DIAGNOSTIC_ALL  # NONE SUM KEY MAIN ALL
-        sofast.params.debug_geometry.save_dir = dir_save_cur
-        sofast.params.debug_geometry.figure_idx = debug_figure_idx
-        sofast.params.debug_geometry.world_box = world_box  # Used only for diagnostic rendering.
-        sofast.params.debug_geometry.trans_screen_world = trans_screen_world  # Used only for diagnostic rendering.
-        sofast.params.debug_geometry.z_axis_fov_distance = z_axis_fov_distance  # Used only for diagnostic rendering.
-        sofast.params.debug_geometry.mirror_needle_length = mirror_needle_length  # Used only for diagnostic rendering.
-        sofast.params.debug_geometry.axis_length = axis_length  # Used only for diagnostic rendering.
-        sofast.params.debug_geometry.display = display  # Used only for diagnostic rendering.
-        sofast.params.debug_geometry.mirror = mirror_reference  # Used only for diagnostic rendering.
-        sofast.params.debug_geometry.facet_data = facet_data  # Used only for diagnostic rendering.
-        sofast.params.debug_geometry.draw_sofast_setup_axis_grid = True  # Used only for diagnostic rendering.
-        sofast.params.debug_geometry.draw_sofast_setup_embedding_mirror = False  # Used only for diagnostic rendering.
-        sofast.params.debug_geometry.draw_sofast_setup_mirror_projection = False  # Used only for diagnostic rendering.
-        sofast.params.debug_slope_solver.debug_active = True  # False  # True  # &&&& DELETE-SCAFFOLDING -- TEMPORARY
-        # Values are DIAGNOSTIC_NONE, DIAGNOSTIC_SUM, DIAGNOSTIC_KEY, DIAGNOSTIC_MAIN, and DIAGNOSTIC_ALL.
-        sofast.params.debug_slope_solver.diagnostic_level = sofast.params.debug_geometry.diagnostic_level
-        sofast.params.debug_slope_solver.save_dir = dir_save_cur
-        sofast.params.debug_slope_solver.figure_idx = 100
-        sofast.params.debug_slope_solver.figure_idx = 100
-        sofast.params.debug_slope_solver.debug_geometry = (
-            sofast.params.debug_geometry
-        )  # Used only for diagnostic rendering.
-    # &&&& DELETE-SCAFFOLDING -- END PASS-THROUGH HACK 1
-
-    # Draw reference mirror, to enable review of what is requested.
-    if sofast.params.debug_geometry.diagnostic_level >= ssdo.DIAGNOSTIC_SUM:
-        debug_figure_idx = draw_and_save_views_of_reference_mirror(
-            mirror_reference=mirror_reference,
-            facet_data=facet_data,
-            needle_length=needle_length,
-            sofast_view_azim_deg=sofast_view_azim_deg,
-            sofast_view_elev_deg=sofast_view_elev_deg,
-            sofast_view_roll_deg=sofast_view_roll_deg,
-            pause_to_set_view_direction=pause_to_set_view_direction,
-            draw_exaggerated_z_views=draw_exaggerated_z_views,
-            exaggerated_zlim=exaggerated_zlim,
-            dir_save_cur=dir_save_cur,
-            debug_figure_idx=debug_figure_idx,
-        )
-
-    # Draw SOFAST setup, wthout a mirror.
-    if sofast.params.debug_geometry.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN:
-        # 3-d
-        figure_title = "SOFAST Setup, Without Mirror, Before Process"
-        fig_rec = sdfs.start_debug_3d_figure(figure_title, view_spec=vs.view_spec_3d())
-        # Version: SofastConfiguration class object.
-        config_for_plots = sfcfg.SofastConfiguration()
-        config_for_plots.load_sofast_object(sofast)
-        # Provide different display data depending on fringe or fixed.
-        config_for_plots.visualize_setup(
-            fig_rec.view,
-            title=None,
-            length_z_axis_cam=0.25,
-            axis_length=0.0625,
-            min_axis_length_screen=0.03125,
-            v_screen_object_screen=None,
-            r_object_screen=None,
-        )
-        fig_rec.view.show()
-        sdfs.finish_debug_3d_figure(figure_title, 'geometry', fig_rec, sofast.params.debug_geometry)
-
-    # Process SOFAST
-    # &&&& DELETE-SCAFFOLDING -- BEGIN PASS-THROUGH HACK 2
-
     # &&&& DELETE-SCAFFOLDING -- FIXUP
     fit_surface_control_parameters = {
         # Maximum lateral distance to shift when searching for a camera pose that aligns with observed image.
@@ -376,6 +265,119 @@ def process_single_facet(
     }
     # &&&& DELETE-SCAFFOLDING -- FIXUP
 
+    # &&&& DELETE-SCAFFOLDING -- BEGIN SURFACE NORMAL NEEDLE STUDY
+    needle_length = 0.5  # 0.1  # 0.5  # m  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
+    sofast_view_azim_deg = -21.40  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
+    sofast_view_elev_deg = 49.84  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
+    sofast_view_roll_deg = 74  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
+    pause_to_set_view_direction = False  # &&&& DELETE-SCAFFOLDING -- INPUT FROM COMMAND-LINE ARGUMENTS
+    draw_exaggerated_z_views = False  # True  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
+    exaggerated_zlim = 0.02  # None  # &&&& DELETE-SCAFFOLDING -- INPUT FROM SETTINGS.INI FILE
+    # &&&& DELETE-SCAFFOLDING -- END SURFACE NORMAL NEEDLE STUDY
+
+    # Calibrate fringes - (aka sinosoidal image)
+    measurement.calibrate_fringe_images(calibration)
+
+    # &&&& DELETE-SCAFFOLDING -- ADD PLOT OF CALIBRATION
+    # &&&& DELETE-SCAFFOLDING -- (BUT WHAT ABOUT CALIBRATION SCALING TYPE?)
+
+    # 5. Process data with Sofast
+    # =============================
+
+    # Instantiate sofast object
+    sofast = Sofast(measurement, orientation, camera, display)
+
+    # Turn on debug mode
+    # &&&& DELETE-SCAFFOLDING -- BEGIN PASS-THROUGH HACK 1
+    # if verbose:
+    if True:  # True  # &&&& DELETE-SCAFFOLDING -- TEMPORARY
+        # World extent, for rendering.
+        world_x_limits = (-1.0, 1.0)
+        world_y_limits = (-1.0, 1.0)
+        world_z_limits = (0.0, 2.0)
+        world_box = (world_x_limits, world_y_limits, world_z_limits)
+        # Screen pose in world.
+        screen_rotation = Rotation.from_euler('ZX', [180.0, -90.0], degrees=True)
+        screen_translation = Vxyz([0.0, 1.0, 1.0])
+        trans_screen_world = txyz.TransformXYZ.from_R_V(R=screen_rotation, V=screen_translation)
+        # Length of SOFAST setup features to draw.
+        z_axis_fov_distance = 0.9  # m.  Camera field of view (FOV)
+        mirror_needle_length = 0.5  # 0.1  # m.  Surface normal needles on mirror.
+        axis_length = 0.1  # m.  Coordinate system axes (x=red, y=green, z=blue).
+        # Fill data carriers.
+        # &&&& DELETE-SCAFFOLDING -- SEE OTHER FIELDS GETTING SET IN process_singlefacet_geometry() -- FIXUP AND SIMPLIFY
+        sofast.params.debug_geometry.debug_active = True  # False  # True  # &&&& DELETE-SCAFFOLDING -- TEMPORARY
+        # Values are DIAGNOSTIC_NONE, DIAGNOSTIC_SUM, DIAGNOSTIC_KEY, DIAGNOSTIC_MAIN, and DIAGNOSTIC_ALL.
+        sofast.params.debug_geometry.diagnostic_level = ssdo.DIAGNOSTIC_ALL  # NONE SUM KEY MAIN ALL
+        sofast.params.debug_geometry.save_dir = dir_save_cur
+        # sofast.params.debug_geometry.figure_idx = debug_figure_idx # &&&& DELETE-SCAFFOLDING -- REMOVE BECAUSE SET PROPERLY LATER
+        sofast.params.debug_geometry.world_box = world_box  # Used only for diagnostic rendering.
+        sofast.params.debug_geometry.trans_screen_world = trans_screen_world  # Used only for diagnostic rendering.
+        sofast.params.debug_geometry.z_axis_fov_distance = z_axis_fov_distance  # Used only for diagnostic rendering.
+        sofast.params.debug_geometry.mirror_needle_length = mirror_needle_length  # Used only for diagnostic rendering.
+        sofast.params.debug_geometry.axis_length = axis_length  # Used only for diagnostic rendering.
+        sofast.params.debug_geometry.display = display  # Used only for diagnostic rendering.
+        sofast.params.debug_geometry.mirror = mirror_reference  # Used only for diagnostic rendering.
+        sofast.params.debug_geometry.facet_data = facet_data  # Used only for diagnostic rendering.
+        sofast.params.debug_geometry.draw_sofast_setup_axis_grid = True  # Used only for diagnostic rendering.
+        sofast.params.debug_geometry.draw_sofast_setup_embedding_mirror = False  # Used only for diagnostic rendering.
+        sofast.params.debug_geometry.draw_sofast_setup_mirror_projection = False  # Used only for diagnostic rendering.
+        sofast.params.debug_slope_solver.debug_active = True  # False  # True  # &&&& DELETE-SCAFFOLDING -- TEMPORARY
+        # Values are DIAGNOSTIC_NONE, DIAGNOSTIC_SUM, DIAGNOSTIC_KEY, DIAGNOSTIC_MAIN, and DIAGNOSTIC_ALL.
+        sofast.params.debug_slope_solver.diagnostic_level = sofast.params.debug_geometry.diagnostic_level
+        sofast.params.debug_slope_solver.save_dir = dir_save_cur
+        sofast.params.debug_slope_solver.figure_idx = 100
+        sofast.params.debug_slope_solver.figure_idx = 100
+        sofast.params.debug_slope_solver.debug_geometry = (
+            sofast.params.debug_geometry
+        )  # Used only for diagnostic rendering.
+    # &&&& DELETE-SCAFFOLDING -- END PASS-THROUGH HACK 1
+
+    # Initialize debug figure counter.
+    debug_figure_idx = 0
+
+    # Draw reference mirror, to enable review of what is requested.
+    if sofast.params.debug_geometry.diagnostic_level >= ssdo.DIAGNOSTIC_SUM:
+        debug_figure_idx = draw_and_save_views_of_reference_mirror(
+            mirror_reference=mirror_reference,
+            facet_data=facet_data,
+            needle_length=needle_length,
+            sofast_view_azim_deg=sofast_view_azim_deg,
+            sofast_view_elev_deg=sofast_view_elev_deg,
+            sofast_view_roll_deg=sofast_view_roll_deg,
+            pause_to_set_view_direction=pause_to_set_view_direction,
+            draw_exaggerated_z_views=draw_exaggerated_z_views,
+            exaggerated_zlim=exaggerated_zlim,
+            dir_save_cur=dir_save_cur,
+            debug_figure_idx=debug_figure_idx,
+        )
+
+    # Set the figure index for subsequenct diagnostic figures.
+    sofast.params.debug_geometry.figure_idx = debug_figure_idx
+
+    # Draw SOFAST setup, wthout a mirror.
+    if sofast.params.debug_geometry.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN:
+        # 3-d
+        figure_title = "SOFAST Setup, Without Mirror, Before Process"
+        fig_rec = sdfs.start_debug_3d_figure(figure_title, view_spec=vs.view_spec_3d())
+        # Version: SofastConfiguration class object.
+        config_for_plots = sfcfg.SofastConfiguration()
+        config_for_plots.load_sofast_object(sofast)
+        # Provide different display data depending on fringe or fixed.
+        config_for_plots.visualize_setup(
+            fig_rec.view,
+            title=None,
+            length_z_axis_cam=0.25,
+            axis_length=0.0625,
+            min_axis_length_screen=0.03125,
+            v_screen_object_screen=None,
+            r_object_screen=None,
+        )
+        fig_rec.view.show()
+        sdfs.finish_debug_3d_figure(figure_title, 'geometry', fig_rec, sofast.params.debug_geometry)
+
+    # Process SOFAST
+    # &&&& DELETE-SCAFFOLDING -- BEGIN PASS-THROUGH HACK 2
     try:
         # Process
         # # &&&& DELETE-SCAFFOLDING -- GEN 2 VERSION:  sofast.process_optic_singlefacet(facet_data, fit_surface)

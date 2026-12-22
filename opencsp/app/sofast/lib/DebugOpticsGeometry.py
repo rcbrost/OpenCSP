@@ -28,6 +28,8 @@ class DebugOpticsGeometry:
             (-1, 1),
             (0, 2),
         )
+        """Used to control diagnostic output."""
+        self.diagnostic_level: int = 0
         """Used for diagnostic output showing SOFAST setup."""
         self.trans_screen_world: txyz.TransformXYZ | None = None
         """Used for diagnostic output showing SOFAST setup."""

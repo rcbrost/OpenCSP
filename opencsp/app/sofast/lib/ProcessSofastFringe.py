@@ -244,25 +244,27 @@ class ProcessSofastFringe(ProcessSofastAbstract):
             Surface type definition.
         """
         # Process optic/setup geometry
-        print(
-            "In process_optic_singlefacet_sf2gen3(), entering _process_optic_singlefacet_geometry_sf2gen3(facet_data)..."
-        )  # &&&& DELETE-SCAFFOLDING
+        if self.params.debug_geometry.diagnostic_level >= ssdo.DIAGNOSTIC_KEY:
+            print("In process_optic_singlefacet_sf2gen3(), entering _process_optic_singlefacet_geometry_sf2gen3()...")
         self._process_optic_singlefacet_geometry_sf2gen3(facet_data)
-        print(
-            "In process_optic_singlefacet_sf2gen3(), returned from _process_optic_singlefacet_geometry_sf2gen3(facet_data)."
-        )  # &&&& DELETE-SCAFFOLDING
+        if self.params.debug_geometry.diagnostic_level >= ssdo.DIAGNOSTIC_KEY:
+            print(
+                "In process_optic_singlefacet_sf2gen3(), returned from _process_optic_singlefacet_geometry_sf2gen3()."
+            )
 
         # Process display ray intersection points
-        print("In process_optic_singlefacet_sf2gen3(), entering _process_display()...")  # &&&& DELETE-SCAFFOLDING
+        if self.params.debug_geometry.diagnostic_level >= ssdo.DIAGNOSTIC_KEY:
+            print("In process_optic_singlefacet_sf2gen3(), entering _process_display()...")
         self._process_display()
-        print("In process_optic_singlefacet_sf2gen3(), returned from _process_display()...")  # &&&& DELETE-SCAFFOLDING
+        if self.params.debug_geometry.diagnostic_level >= ssdo.DIAGNOSTIC_KEY:
+            print("In process_optic_singlefacet_sf2gen3(), returned from _process_display()...")
 
         # Solve slopes
-        print("In process_optic_singlefacet_sf2gen3(), entering _solve_slopes_sf2gen3()...")  # &&&& DELETE-SCAFFOLDING
+        if self.params.debug_geometry.diagnostic_level >= ssdo.DIAGNOSTIC_KEY:
+            print("In process_optic_singlefacet_sf2gen3(), entering _solve_slopes_sf2gen3()...")
         self._solve_slopes_sf2gen3(facet_data, [surface], fit_surface_control_parameters)
-        print(
-            "In process_optic_singlefacet_sf2gen3(), returned from _solve_slopes_sf2gen3()."
-        )  # &&&& DELETE-SCAFFOLDING
+        if self.params.debug_geometry.diagnostic_level >= ssdo.DIAGNOSTIC_KEY:
+            print("In process_optic_singlefacet_sf2gen3(), returned from _solve_slopes_sf2gen3().")
 
     def process_optic_multifacet(
         self, facet_data: list[DefinitionFacet], ensemble_data: DefinitionEnsemble, surfaces: list[Surface2DAbstract]
@@ -407,9 +409,11 @@ class ProcessSofastFringe(ProcessSofastAbstract):
         self.optic_type = "single"
 
         if self.params.debug_geometry.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
-            lt.info("Sofast image processing debug on.")
+            lt.info(
+                "Sofast geometry processing diagnostics on.  Level =" + str(self.params.debug_geometry.diagnostic_level)
+            )
         if self.params.debug_slope_solver.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
-            lt.info("SlopeSolver debug on.")
+            lt.info("SlopeSolver diagnostics on.  Level =" + str(self.params.debug_slope_solver.diagnostic_level))
 
         # Calculate raw mask
         params = [

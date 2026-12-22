@@ -1269,9 +1269,9 @@ def process_singlefacet_geometry_sf2gen3(
     mask_add_border = True
 
     if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
-        lt.debug("process_optics_geometry debug on.")
+        lt.debug("process_optics_geometry diagnostics on.  Level =", debug.diagnostic_level)
     else:
-        lt.debug("process_optics_geometry debug off.")
+        lt.debug("process_optics_geometry diagnostics off.")
 
     # Create data classes
     data_geometry_general = cdc.CalculationDataGeometryGeneral()
@@ -1302,7 +1302,7 @@ def process_singlefacet_geometry_sf2gen3(
     )
 
     # Draw SOFAST setup, wthout a mirror.
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_KEY:
         figure_title = "SOFAST Setup, Without Mirror"
         pogdo.figure_sofast_setup_without_mirror(figure_title, camera, facet_data, orientation, debug)
 
@@ -1310,7 +1310,7 @@ def process_singlefacet_geometry_sf2gen3(
     data_image_processing_general.mask_raw = mask_raw
 
     # Plot mask
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_KEY:
         figure_title = "Raw Mask"
         fig_rec = sdfs.start_debug_image_figure(figure_title)
         fig_rec.view.imshow(mask_raw, cmap="gray")
@@ -1337,7 +1337,7 @@ def process_singlefacet_geometry_sf2gen3(
         cv.circle(mask_copy_for_cleanup_uint8, (x_center, y_center), radius, 255, -1)
         # Convert back to Boolean.
         mask_copy_for_cleanup = mask_copy_for_cleanup_uint8.astype('bool')
-        if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+        if debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
             figure_title = "After Inserting Background Clutter"
             fig_rec = sdfs.start_debug_image_figure(figure_title)
             fig_rec.view.imshow(mask_copy_for_cleanup, cmap="gray")
@@ -1347,7 +1347,7 @@ def process_singlefacet_geometry_sf2gen3(
     # These can lead to incorrect region focus, gross error in facet centroid identification, etc.
     if mask_remove_background:
         # Plot ROI specifying removal.
-        if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+        if debug.diagnostic_level >= ssdo.DIAGNOSTIC_KEY:
             figure_title = "User-Specified Region of Interest (ROI)"
             fig_rec = sdfs.start_debug_image_figure(figure_title)
             fig_rec.view.imshow(mask_copy_for_cleanup, cmap="gray")
@@ -1359,7 +1359,7 @@ def process_singlefacet_geometry_sf2gen3(
         mask_ROI = mask_ROI_loop.as_mask(vx, vy)
         mask_copy_after_ROI = np.logical_and(mask_copy_for_cleanup, mask_ROI)
         # Plot removal result.
-        if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+        if debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
             figure_title = "After Background Removal"
             fig_rec = sdfs.start_debug_image_figure(figure_title)
             fig_rec.view.imshow(mask_copy_after_ROI, cmap="gray")
@@ -1390,7 +1390,7 @@ def process_singlefacet_geometry_sf2gen3(
         # Convert back to Boolean.
         mask_copy_after_ROI_dilate = mask_copy_after_ROI_dilate_uint8.astype('bool')
         mask_copy_after_ROI_dilate_erode = mask_copy_after_ROI_dilate_erode_uint8.astype('bool')
-        if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+        if debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
             # Dilated
             figure_title = "Dilated Mask"
             fig_rec = sdfs.start_debug_image_figure(figure_title)
@@ -1408,7 +1408,7 @@ def process_singlefacet_geometry_sf2gen3(
     # If enabled, keep only the largest mask area
     if mask_keep_largest_area:
         mask_copy_after_ROI_dilate_erode_largest = ip.keep_largest_mask_area(mask_copy_after_ROI_dilate_erode)
-        if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+        if debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
             figure_title = "After Keeping Largest Area"
             fig_rec = sdfs.start_debug_image_figure(figure_title)
             fig_rec.view.imshow(mask_copy_after_ROI_dilate_erode_largest, cmap="gray")
@@ -1417,7 +1417,7 @@ def process_singlefacet_geometry_sf2gen3(
         mask_copy_after_ROI_dilate_erode_largest = mask_copy_after_ROI_dilate_erode.copy()
 
     # Show edges of mask, before adding border.
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN:
         # Find edges of mask
         v_edges_image_before_border = ip.edges_from_mask(mask_copy_after_ROI_dilate_erode_largest)
         figure_title = "Edges of Current Mask"
@@ -1441,7 +1441,7 @@ def process_singlefacet_geometry_sf2gen3(
         mask_copy_after_ROI_dilate_erode_largest_border[(n_rows - 1), :] = 0
         mask_copy_after_ROI_dilate_erode_largest_border[:, 0] = 0
         mask_copy_after_ROI_dilate_erode_largest_border[:, (n_cols - 1)] = 0
-        if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+        if debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
             figure_title = "After Adding Black Border"
             fig_rec = sdfs.start_debug_image_figure(figure_title)
             fig_rec.view.imshow(mask_copy_after_ROI_dilate_erode_largest_border, cmap="gray")
@@ -1456,7 +1456,7 @@ def process_singlefacet_geometry_sf2gen3(
     data_image_processing_general.v_edges_image = v_edges_image
 
     # Plot mask edges
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN:
         figure_title = "Mask Edges After Adding Border"
         fig_rec = sdfs.start_debug_image_figure(figure_title)
         fig_rec.view.imshow(mask_clean, cmap="gray")
@@ -1464,7 +1464,7 @@ def process_singlefacet_geometry_sf2gen3(
         sdfs.finish_debug_image_figure(figure_title, 'geometry', fig_rec, debug)
 
     # Plot cleaned-up mask
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_KEY:
         figure_title = "Cleaned-Up Mask"
         fig_rec = sdfs.start_debug_image_figure(figure_title)
         fig_rec.view.imshow(mask_clean, cmap="gray")
@@ -1475,7 +1475,7 @@ def process_singlefacet_geometry_sf2gen3(
     data_image_processing_general.v_mask_centroid_image = v_mask_centroid_image
 
     # Plot centroid
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
         figure_title = "Mask Centroid"
         fig_rec = sdfs.start_debug_image_figure(figure_title)
         fig_rec.view.imshow(mask_clean, cmap="gray")
@@ -1483,12 +1483,12 @@ def process_singlefacet_geometry_sf2gen3(
         sdfs.finish_debug_image_figure(figure_title, 'geometry', fig_rec, debug)
 
     # Plot mirror pose before translation fit.
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_KEY:
         figure_title = "Mirror Location, Before Translation or Rotation"
         pogdo.figure_setup_before_mirror_translation_fit(figure_title, camera, facet_data, orientation, debug)
 
     # Plot optic corners, before translation or rotation.
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
         v_optic_corners_image_0 = camera.project(v_facet_corners, Rotation.identity(), Vxyz([0, 0, 0]))
         figure_title = "Expected Optic Corners, Before Translation or Rotation"
         fig_rec = sdfs.start_debug_image_figure(figure_title)
@@ -1515,7 +1515,7 @@ def process_singlefacet_geometry_sf2gen3(
     data_geometry_general.v_cam_optic_centroid_cam_exp = v_cam_optic_centroid_cam_exp
 
     # Plot expected centroid
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
         figure_title = "Expected Optic Centroid"
         fig_rec = sdfs.start_debug_image_figure(figure_title)
         fig_rec.view.imshow(mask_clean, cmap="gray")
@@ -1526,14 +1526,14 @@ def process_singlefacet_geometry_sf2gen3(
         sdfs.finish_debug_image_figure(figure_title, 'geometry', fig_rec, debug)
 
     # Plot mirror pose with translation only fit.
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN:
         figure_title = "Mirror Location, Translated Only, No Rotation"
         pogdo.figure_setup_mirror_translation_only_fit(
             figure_title, camera, facet_data, orientation, debug, v_facet_centroid, v_cam_optic_centroid_cam_exp
         )
 
     # Plot optic corners, with translation only fit.
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN:
         figure_title = "Expected Optic Corners, Translated Only, No Rotation"
         fig_rec = sdfs.start_debug_image_figure(figure_title)
         fig_rec.view.imshow(mask_clean, cmap="gray")
@@ -1649,20 +1649,20 @@ def process_singlefacet_geometry_sf2gen3(
     v_z_screen = trans_mirror_screen.apply(v_z_optic)
 
     # Plot mirror pose with translation and rotation considered, but not centroid surface normal.
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
-        # &&&& DELETE-SCAFFOLDING -- WITH ROTATION FIXED, THIS NAME IS NOT APPROPRIATE
-        pogdo.figure_setup_mirror_fit_translation_rotation_but_not_normal(
-            "Mirror Location, Translated and Rotated New Calculation",
-            camera,
-            facet_data,
-            orientation,
-            debug,
-            v_facet_centroid,
-            v_cam_optic_centroid_cam_exp,
-            r_cam_optic_exp_A,
-            u_reflection_norm_cam,
-            draw_reflection=False,
-        )
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN:
+        # # &&&& DELETE-SCAFFOLDING -- WITH ROTATION FIXED, THIS NAME IS NOT APPROPRIATE
+        # pogdo.figure_setup_mirror_fit_translation_rotation_but_not_normal(
+        #     "Mirror Location, Translated and Rotated New Calculation",
+        #     camera,
+        #     facet_data,
+        #     orientation,
+        #     debug,
+        #     v_facet_centroid,
+        #     v_cam_optic_centroid_cam_exp,
+        #     r_cam_optic_exp_A,
+        #     u_reflection_norm_cam,
+        #     draw_reflection=False,
+        # )
         # &&&& DELETE-SCAFFOLDING -- WITH ROTATION FIXED, THIS NAME IS NOT APPROPRIATE
         pogdo.figure_setup_mirror_fit_translation_rotation_but_not_normal(
             "Mirror Translated, Rotated New Calculation, Showing Reflection",
@@ -1678,7 +1678,7 @@ def process_singlefacet_geometry_sf2gen3(
         )
 
     # Plot optic corners, including both translation and rotation.
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN:
         figure_title = "Expected Corners, Translated and Rotated New Calculation"
         fig_rec = sdfs.start_debug_image_figure(figure_title)
         fig_rec.view.imshow(mask_clean, cmap="gray")
@@ -1918,7 +1918,7 @@ def process_singlefacet_geometry_sf2gen3(
     data_image_processing_general.loop_optic_image_exp = loop_optic_image_exp
 
     # Plot expected optic loop
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN:
         figure_title = "Expected Optic Loop"
         fig_rec = sdfs.start_debug_image_figure(figure_title)
         fig_rec.view.imshow(mask_clean, cmap="gray")
@@ -2005,12 +2005,13 @@ def process_singlefacet_geometry_sf2gen3(
     data_image_processing_facet.mask_processed = mask_processed
 
     # Plot the four masks for comparison.
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
         # Raw
         figure_title = "Raw Mask"
         fig_rec = sdfs.start_debug_image_figure(figure_title)
         fig_rec.view.imshow(mask_raw, cmap="gray")
         sdfs.finish_debug_image_figure(figure_title, 'geometry', fig_rec, debug)
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_KEY:
         # Cleaned up
         figure_title = "Cleaned-Up Mask"
         fig_rec = sdfs.start_debug_image_figure(figure_title)
@@ -2021,6 +2022,7 @@ def process_singlefacet_geometry_sf2gen3(
         # fig_rec = sdfs.start_debug_image_figure(figure_title)
         # fig_rec.view.imshow(mask_fitted, cmap="gray")
         # sdfs.finish_debug_image_figure(figure_title, 'geometry', fig_rec, debug)
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
         # Processed
         figure_title = "Processed Mask"
         fig_rec = sdfs.start_debug_image_figure(figure_title)
@@ -2067,20 +2069,20 @@ def process_singlefacet_geometry_sf2gen3(
     #     )
 
     # Plot mirror pose with refined translation and rotation.
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
-        # &&&& DELETE-SCAFFOLDING -- WITH ROTATION FIXED, THIS NAME IS NOT APPROPRIATE
-        pogdo.figure_setup_mirror_refined_by_solvePnP(
-            "SPOOF Refined Optic Rotation and Translation",
-            camera,
-            facet_data,
-            orientation,
-            debug,
-            v_facet_centroid,
-            v_cam_optic_cam_refine_1,  # v_cam_optic_centroid_cam_exp,
-            r_optic_cam_refine_1,  # r_cam_optic_exp_A,
-            u_reflection_norm_cam,
-            draw_reflection=False,
-        )
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN:
+        # # &&&& DELETE-SCAFFOLDING -- WITH ROTATION FIXED, THIS NAME IS NOT APPROPRIATE
+        # pogdo.figure_setup_mirror_refined_by_solvePnP(
+        #     "SPOOF Refined Optic Rotation and Translation",
+        #     camera,
+        #     facet_data,
+        #     orientation,
+        #     debug,
+        #     v_facet_centroid,
+        #     v_cam_optic_cam_refine_1,  # v_cam_optic_centroid_cam_exp,
+        #     r_optic_cam_refine_1,  # r_cam_optic_exp_A,
+        #     u_reflection_norm_cam,
+        #     draw_reflection=False,
+        # )
         # &&&& DELETE-SCAFFOLDING -- WITH ROTATION FIXED, THIS NAME IS NOT APPROPRIATE
         pogdo.figure_setup_mirror_refined_by_solvePnP(
             "SPOOF Refined Optic Rotation and Translation, Showing Reflection",
@@ -2105,7 +2107,7 @@ def process_singlefacet_geometry_sf2gen3(
     #     plt.title("Reprojected Points 1")
 
     # Plot reprojected points in comparison to refined optic corners
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN:
         figure_title = "SPOOF Refined Loop Points vs. Reprojected Points 1"
         fig_rec = sdfs.start_debug_image_figure(figure_title)
         fig_rec.view.imshow(mask_raw, cmap="gray")
@@ -2185,7 +2187,8 @@ def process_singlefacet_geometry_sf2gen3(
     )
     data_geometry_general.v_cam_optic_cam_refine_2 = v_cam_optic_cam_refine_2
 
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    # Summarize the pose parameters.  Since this is fine-detail information, only print for full diagnostics.
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
         dist_optic_screen_exp = (
             ori.v_cam_screen_cam - (v_cam_optic_origin_cam_exp + v_measure_point_facet.rotate(r_cam_optic_exp_A))
         ).magnitude()
@@ -2218,7 +2221,7 @@ def process_singlefacet_geometry_sf2gen3(
         lt.info('  dist_optic_screen_refine_2 = ' + str(dist_optic_screen_refine_2))
 
     # Plot reprojected points in comparison to refined optic corners
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_KEY:
         figure_title = "SPOOF Refined Loop Points vs. Reprojected Points 1 vs. Reprojected Points 2"
         fig_rec = sdfs.start_debug_image_figure(figure_title)
         fig_rec.view.imshow(mask_raw, cmap="gray")
@@ -2265,20 +2268,20 @@ def process_singlefacet_geometry_sf2gen3(
         sdfs.finish_debug_image_figure(figure_title, 'geometry', fig_rec, debug)
 
     # Plot mirror pose with refined translation and rotation.
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
-        # &&&& DELETE-SCAFFOLDING -- WITH ROTATION FIXED, THIS NAME IS NOT APPROPRIATE
-        pogdo.figure_setup_mirror_refined_by_solvePnP(
-            "SPOOF Refined Optic Rotation and Translation 2",
-            camera,
-            facet_data,
-            orientation,
-            debug,
-            v_facet_centroid,
-            v_cam_optic_cam_refine_2,  # v_cam_optic_centroid_cam_exp,
-            r_optic_cam_refine_1,  # r_cam_optic_exp_A,
-            u_reflection_norm_cam,
-            draw_reflection=False,
-        )
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_KEY:
+        # # &&&& DELETE-SCAFFOLDING -- WITH ROTATION FIXED, THIS NAME IS NOT APPROPRIATE
+        # pogdo.figure_setup_mirror_refined_by_solvePnP(
+        #     "SPOOF Refined Optic Rotation and Translation 2",
+        #     camera,
+        #     facet_data,
+        #     orientation,
+        #     debug,
+        #     v_facet_centroid,
+        #     v_cam_optic_cam_refine_2,  # v_cam_optic_centroid_cam_exp,
+        #     r_optic_cam_refine_1,  # r_cam_optic_exp_A,
+        #     u_reflection_norm_cam,
+        #     draw_reflection=False,
+        # )
         # &&&& DELETE-SCAFFOLDING -- WITH ROTATION FIXED, THIS NAME IS NOT APPROPRIATE
         pogdo.figure_setup_mirror_refined_by_solvePnP(
             "SPOOF Refined Optic Rotation and Translation 2, Showing Reflection",
@@ -2294,7 +2297,7 @@ def process_singlefacet_geometry_sf2gen3(
         )
 
     # Plot reprojected points over mask image
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN:
         figure_title = "Reprojected Points 2"
         fig_rec = sdfs.start_debug_image_figure(figure_title)
         fig_rec.view.imshow(mask_raw, cmap="gray")
@@ -2368,7 +2371,8 @@ def process_singlefacet_geometry_sf2gen3(
     )
     data_error.error_reprojection_2 = error_reprojection_2
 
-    if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
+    # Summarize the reprojection parameters.  Since this is fine-detail information, only print for full diagnostics.
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
         lt.info('In process_singlefacet_geometry_sf2gen3():')
         lt.info('  error_dist_optic_screen_exp = ' + str(error_dist_optic_screen_exp))
         lt.info('  error_dist_optic_screen_1   = ' + str(error_dist_optic_screen_1))
@@ -2448,7 +2452,7 @@ def process_undefined_geometry(
         Geometric/positional errors and reprojection errors associated with solving for facet location.
     """
     if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
-        lt.debug("process_optics_geometry debug on, but is not yet supported for undefined mirrors.")
+        lt.debug("process_optics_geometry diagnostics on, but is not yet supported for undefined mirrors.")
 
     # Define data classes
     data_geometry_general = cdc.CalculationDataGeometryGeneral()
@@ -2562,7 +2566,7 @@ def process_multifacet_geometry(
         Geometric/positional errors and reprojection errors associated with solving for facet location.
     """
     if debug.diagnostic_level > ssdo.DIAGNOSTIC_NONE:
-        lt.debug("process_optics_geometry debug on.")
+        lt.debug("process_optics_geometry diagnostics on.  Level =", debug.diagnostic_level)
 
     # Get facet data
     v_facet_corners_facet: list = [

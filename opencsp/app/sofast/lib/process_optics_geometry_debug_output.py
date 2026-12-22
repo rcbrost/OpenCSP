@@ -3,6 +3,7 @@
 from scipy.spatial.transform import Rotation
 
 from opencsp.common.lib.camera.Camera import Camera
+import opencsp.common.lib.deflectometry.SlopeSolver_diagnostic_output as ssdo
 from opencsp.app.sofast.lib.DebugOpticsGeometry import DebugOpticsGeometry
 from opencsp.app.sofast.lib.DefinitionFacet import DefinitionFacet
 import opencsp.app.sofast.lib.sofast_debug_figure_support as sdfs
@@ -11,6 +12,23 @@ import opencsp.common.lib.geometry.TransformXYZ as txyz
 from opencsp.common.lib.geometry.Uxyz import Uxyz
 from opencsp.common.lib.geometry.Vxyz import Vxyz
 import opencsp.common.lib.render.view_spec as vs
+
+# VIEWS TO SHOW, DEPENDING ON DETAIL REQUESTED
+
+
+def construct_view_spec_az_el_roll_list(debug: DebugOpticsGeometry):
+    view_spec_az_el_roll_list = []
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_KEY:
+        view_spec_az_el_roll_list.append((vs.view_spec_3d(), None))
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_MAIN:
+        view_spec_az_el_roll_list.append((vs.view_spec_xy(), None))
+        view_spec_az_el_roll_list.append((vs.view_spec_xz(), None))
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_KEY:
+        view_spec_az_el_roll_list.append((vs.view_spec_yz(), None))
+    if debug.diagnostic_level >= ssdo.DIAGNOSTIC_ALL:
+        view_spec_az_el_roll_list.append((vs.view_spec_3d(), (20, 20, 0)))
+        view_spec_az_el_roll_list.append((vs.view_spec_3d(), (-15, 135, 180)))
+    return view_spec_az_el_roll_list
 
 
 # SOFAST SETUP, WITHOUT MIRROR
@@ -24,13 +42,7 @@ def figure_sofast_setup_without_mirror(
     debug: DebugOpticsGeometry,
 ):
     """Sets up and draws a figure showing SOFAST layout, including only screen and camera."""
-    view_spec_az_el_roll_list = [
-        (vs.view_spec_3d(), None),
-        (vs.view_spec_xy(), None),
-        (vs.view_spec_xz(), None),
-        (vs.view_spec_yz(), None),
-    ]
-    for view_spec_az_el_roll in view_spec_az_el_roll_list:
+    for view_spec_az_el_roll in construct_view_spec_az_el_roll_list(debug):
         view_spec = view_spec_az_el_roll[0]
         az_el_roll_deg = view_spec_az_el_roll[1]
         if az_el_roll_deg is None:
@@ -88,13 +100,7 @@ def figure_setup_before_mirror_translation_fit(
     Sets up and draws a figure showing SOFAST layout, including screen, camera,
     and mirror, before all facet position estimation operations.
     """
-    view_spec_az_el_roll_list = [
-        (vs.view_spec_3d(), None),
-        (vs.view_spec_xy(), None),
-        (vs.view_spec_xz(), None),
-        (vs.view_spec_yz(), None),
-    ]
-    for view_spec_az_el_roll in view_spec_az_el_roll_list:
+    for view_spec_az_el_roll in construct_view_spec_az_el_roll_list(debug):
         view_spec = view_spec_az_el_roll[0]
         az_el_roll_deg = view_spec_az_el_roll[1]
         if az_el_roll_deg is None:
@@ -156,14 +162,7 @@ def figure_setup_mirror_translation_only_fit(
     Sets up and draws a figure showing SOFAST layout, including screen, camera,
     and mirror, with facet position estimated using only translation.
     """
-    view_spec_az_el_roll_list = [
-        (vs.view_spec_3d(), None),
-        (vs.view_spec_xy(), None),
-        (vs.view_spec_xz(), None),
-        (vs.view_spec_yz(), None),
-        (vs.view_spec_3d(), (20, 20, 0)),
-    ]
-    for view_spec_az_el_roll in view_spec_az_el_roll_list:
+    for view_spec_az_el_roll in construct_view_spec_az_el_roll_list(debug):
         view_spec = view_spec_az_el_roll[0]
         az_el_roll_deg = view_spec_az_el_roll[1]
         if az_el_roll_deg is None:
@@ -276,15 +275,7 @@ def figure_setup_mirror_fit_translation_rotation_but_not_normal(
     and mirror, with facet position estimated using translation and rotation,
     but not the facet centroid surface normal.
     """
-    view_spec_az_el_roll_list = [
-        (vs.view_spec_3d(), None),
-        (vs.view_spec_xy(), None),
-        (vs.view_spec_xz(), None),
-        (vs.view_spec_yz(), None),
-        (vs.view_spec_3d(), (20, 20, 0)),
-        (vs.view_spec_3d(), (-15, 135, 180)),
-    ]
-    for view_spec_az_el_roll in view_spec_az_el_roll_list:
+    for view_spec_az_el_roll in construct_view_spec_az_el_roll_list(debug):
         view_spec = view_spec_az_el_roll[0]
         az_el_roll_deg = view_spec_az_el_roll[1]
         if az_el_roll_deg is None:
@@ -457,15 +448,7 @@ def figure_setup_mirror_fit_translation_rotation(
     and mirror, with facet position estimated using translation and rotation.
     The facet centroid surface normal is included.
     """
-    view_spec_az_el_roll_list = [
-        (vs.view_spec_3d(), None),
-        (vs.view_spec_xy(), None),
-        (vs.view_spec_xz(), None),
-        (vs.view_spec_yz(), None),
-        (vs.view_spec_3d(), (20, 20, 0)),
-        (vs.view_spec_3d(), (-15, 135, 180)),
-    ]
-    for view_spec_az_el_roll in view_spec_az_el_roll_list:
+    for view_spec_az_el_roll in construct_view_spec_az_el_roll_list(debug):
         view_spec = view_spec_az_el_roll[0]
         az_el_roll_deg = view_spec_az_el_roll[1]
         if az_el_roll_deg is None:
@@ -653,15 +636,7 @@ def figure_setup_mirror_refined_by_solvePnP(
     and mirror, with facet position estimated using translation and rotation,
     but not the facet centroid surface normal.
     """
-    view_spec_az_el_roll_list = [
-        (vs.view_spec_3d(), None),
-        (vs.view_spec_xy(), None),
-        (vs.view_spec_xz(), None),
-        (vs.view_spec_yz(), None),
-        (vs.view_spec_3d(), (20, 20, 0)),
-        (vs.view_spec_3d(), (-15, 135, 180)),
-    ]
-    for view_spec_az_el_roll in view_spec_az_el_roll_list:
+    for view_spec_az_el_roll in construct_view_spec_az_el_roll_list(debug):
         view_spec = view_spec_az_el_roll[0]
         az_el_roll_deg = view_spec_az_el_roll[1]
         if az_el_roll_deg is None:
